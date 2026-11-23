@@ -1,0 +1,153 @@
+﻿# Dokumentasi API Backend Parkir
+
+Base URL: http://localhost:3000/api. JSON request memakai Content-Type: application/json. Selain health/login, kirim Authorization: Bearer TOKEN. Respons sukses dibungkus `data`. Logout dan pembatalan estimasi mengembalikan 204 tanpa body. Waktu sesi berupa ISO UTC. Endpoint akun dan area dijelaskan lebih dulu.
+
+| Method | Path | Peran | Request |
+|---|---|---|---|
+| GET | /health | Publik | Tidak ada |
+| POST | /auth/login | Publik | {"username":"admin","password":"password-anda"} |
+| GET | /auth/me | Semua akun | Tidak ada |
+| POST | /auth/logout | Semua akun | Tidak ada |
+| GET | /area | petugas_masuk, admin | Tidak ada |
+| GET | /admin/users | admin | Tidak ada |
+| POST | /admin/users | admin | {"username":"masuk1","password":"password-anda","role":"petugas_masuk"} |
+| PATCH | /admin/users/:id | admin | {"role":"petugas_keluar","active":true,"password":"password-baru"} (minimal satu field) |
+| GET | /admin/area | admin | Tidak ada |
+| POST | /admin/area | admin | {"name":"Area A","capacity":20} |
+| PATCH | /admin/area/:id | admin | {"name":"Area A","capacity":30,"active":true} (ketiganya wajib) |
+| GET | /admin/log?before=123 | admin | Cursor before opsional, berisi ID log. Maksimal 100 baris per halaman |
+
+Role: petugas_masuk, petugas_keluar, admin, owner. Admin tidak dapat mengubah akun sendiri melalui endpoint pengguna. Penonaktifan pengguna/area memakai PATCH active=false; tidak ada penghapusan permanen.
+
+## Contoh respons
+
+Login 200:
+```json
+{"data":{"token":"TOKEN_HEX_64_KARAKTER","expires_at":"2026-11-23T12:00:00.000Z","user":{"id":1,"username":"admin","role":"admin"}}}
+```
+GET /auth/me 200:
+```json
+{"data":{"id":1,"username":"admin","role":"admin"}}
+```
+GET /health 200:
+```json
+{"data":{"status":"ok"}}
+```
+POST /admin/users 201:
+```json
+{"data":{"id":2,"username":"masuk1","role":"petugas_masuk","active":true}}
+```
+GET /admin/users 200: data berupa array objek id, username, role, active (nilai boolean database 0/1).
+
+POST /admin/area 201:
+```json
+{"data":{"id":1,"name":"Area A","capacity":20,"occupied":0,"active":true}}
+```
+GET /admin/area: data berupa array objek area yang sama; active dari database 0/1. GET /area mengembalikan hanya area aktif dengan id,name,capacity,occupied,available.
+
+PATCH pengguna atau area sukses 200:
+```json
+{"data":{"id":1}}
+```
+GET /admin/log 200:
+```json
+{"data":[{"id":"1","user_id":1,"action":"AREA_CREATE","entity_id":"1","detail":{"name":"Area A","capacity":20},"created_at":"2026-11-23T04:00:00.000Z"}],"next_before":null}
+```
+
+Pada respons log, next_before adalah ID string untuk halaman berikutnya atau null. Kirim kembali nilainya sebagai query before.
+
+## Error
+
+```json
+{"error":{"code":"VALIDATION_ERROR","message":"capacity harus bilangan bulat positif"}}
+```
+
+| Status | Code | Arti |
+|---|---|---|
+| 400 | VALIDATION_ERROR / INVALID_JSON | Input salah |
+| 401 | LOGIN_FAILED / UNAUTHENTICATED | Login gagal, token salah, sesi habis, atau akun nonaktif |
+| 403 | FORBIDDEN | Role tidak diizinkan |
+| 404 | NOT_FOUND | Endpoint atau data tidak ditemukan |
+| 409 | DUPLICATE / DATA_IN_USE / CAPACITY_TOO_SMALL | Konflik data |
+| 413 / 415 | INTERNAL_ERROR | Body JSON di atas 32 KB atau encoding JSON tidak didukung |
+| 500 | INTERNAL_ERROR | Penyimpanan/layanan gagal; jangan menganggap operasi pasti belum terjadi |
+
+Frontend harus menghapus token setelah logout/401, membatasi tampilan menu sesuai role, dan tetap mengandalkan validasi server.
+
+## Parkir, tarif, kendaraan, dan laporan
+
+Kolom Request berisi JSON kecuali parameter path/query yang disebutkan. Dua endpoint bertanda **Kunci** mewajibkan header Idempotency-Key. Angka biaya dinyatakan dalam rupiah.
+
+| Method | Path | Peran | Request |
+|---|---|---|---|
+| GET | /parkir/jenis | petugas_masuk | Tanpa body. Jenis yang memiliki tarif aktif |
+| POST | /parkir/masuk | petugas_masuk | **Kunci** dan {"plate":"B 1234 CD","vehicle_type":"motor","area_id":1} |
+| GET | /parkir/tiket/:ticket | petugas_masuk, petugas_keluar | Nomor tiket pada path, tanpa body |
+| POST | /parkir/:id/estimasi-keluar | petugas_keluar | {"plate":"B 1234 CD"} dari kendaraan fisik |
+| DELETE | /parkir/:id/estimasi-keluar/:quote | petugas_keluar | ID estimasi yang hendak dibatalkan, tanpa body |
+| POST | /parkir/:id/keluar | petugas_keluar | **Kunci** dan {"quote_id":"UUID-estimasi","cash_received":5000} |
+| GET | /parkir/:id/struk | petugas_keluar | ID transaksi, tanpa body |
+| GET | /admin/tarif | admin | Tanpa body |
+| POST | /admin/tarif | admin | {"vehicle_type":"motor","hourly_rate":2000} |
+| PATCH | /admin/tarif/:type | admin | {"hourly_rate":2500,"active":true} (keduanya wajib) |
+| GET | /admin/kendaraan | admin | Query opsional plate, page, limit. Pencarian plat persis setelah normalisasi |
+| PATCH | /admin/kendaraan/:id | admin | {"plate":"B1234CE","vehicle_type":"motor"} (minimal satu field) |
+| GET | /laporan/pendapatan | owner | Query mulai dan akhir, keduanya YYYY-MM-DD. Query opsional page dan limit |
+
+Path :ticket memakai nomor tiket UUID, sedangkan :id memakai ID numerik. Waktu API berbentuk ISO UTC. Tanggal laporan menggunakan WIB (Asia/Jakarta), dengan kedua tanggal termasuk dalam rentang. Filter memakai exit_at, yaitu waktu server ketika transaksi keluar disimpan. Biaya memakai quoted_at. Halaman dimulai dari 1, limit default 50 dan maksimum 100. Gunakan total_revenue dari server untuk seluruh rentang, termasuk transaksi di luar halaman saat ini.
+
+Contoh POST /parkir/masuk (201), serta bentuk GET tiket (200) sebelum estimasi:
+
+    {"data":{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","hourly_rate":2000,"status":"MASUK","quoted_at":null,"exit_at":null,"duration_seconds":null,"billed_hours":null,"fee":null,"cash_received":null,"change_due":null}}
+
+Contoh POST /parkir/8/estimasi-keluar (200):
+
+    {"data":{"quote_id":"4a3b701f-2dd7-4c69-b86e-44d161c99cae","quoted_at":"2026-11-23T17:45:00.000Z","duration_seconds":4500,"billed_hours":2,"fee":4000}}
+
+Pembatalan estimasi berhasil (204) tanpa body. Pembatalan ulang saat belum ada estimasi juga menghasilkan 204. Jika ID estimasi sudah berganti, sistem mengembalikan QUOTE_CHANGED. GET tiket saat estimasi aktif mengisi quoted_at, duration_seconds, billed_hours, dan fee. POST estimasi dapat dipanggil lagi dengan plat fisik yang sama untuk mendapatkan quote_id dan nominal yang sudah disimpan.
+
+Contoh POST /parkir/8/keluar (200) dan GET /parkir/8/struk (200):
+
+    {"data":{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","hourly_rate":2000,"status":"KELUAR","quoted_at":"2026-11-23T17:45:00.000Z","exit_at":"2026-11-23T17:48:00.000Z","duration_seconds":"4500","billed_hours":2,"fee":"4000","cash_received":"5000","change_due":"1000"}}
+
+Pada objek tiket dan struk, duration_seconds, fee, cash_received, dan change_due dikirim sebagai string desimal atau null. Objek estimasi memakai angka untuk fee dan duration_seconds.
+
+Contoh respons admin dan jenis kendaraan:
+
+    GET jenis 200: {"data":[{"vehicle_type":"motor"}]}
+    POST tarif 201: {"data":{"vehicle_type":"motor","hourly_rate":2000,"active":true}}
+    GET tarif 200: {"data":[{"vehicle_type":"motor","hourly_rate":2000,"active":1}]}
+    PATCH tarif 200: {"data":{"vehicle_type":"motor","hourly_rate":2500,"active":true}}
+    GET kendaraan 200: {"data":[{"id":1,"plate":"B1234CD","vehicle_type":"motor"}],"page":1,"limit":50}
+    PATCH kendaraan 200: {"data":{"id":1,"plate":"B1234CE","vehicle_type":"motor"}}
+
+Contoh GET /laporan/pendapatan?mulai=2026-11-24&akhir=2026-11-24 (200):
+
+    {"data":{"mulai":"2026-11-24","akhir":"2026-11-24","timezone":"Asia/Jakarta","page":1,"limit":50,"count":1,"total_revenue":"4000","transactions":[{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","exit_at":"2026-11-23T17:48:00.000Z","fee":"4000"}]}}
+
+### Integrasi tombol dan retry
+
+1. **Masuk.** Ambil area aktif dan jenis kendaraan. Buat UUID sebagai kunci ketika petugas mulai satu pencatatan masuk. Pertahankan kunci dan payload bila respons terputus, lalu kirim kembali untuk mengambil hasil operasi lama. Cetak tiket setelah 201. Cetak ulang lewat GET tiket.
+2. **Verifikasi keluar.** Cari nomor tiket. Jika MASUK, cocokkan kendaraan dan kirim plat fisik ke POST estimasi. Tampilkan fee, lalu simpan quote_id selama proses pembayaran. Jika KELUAR, tampilkan struk.
+3. **Bayar atau batal.** Setelah menerima tunai, konfirmasi quote_id dan cash_received dengan UUID baru. Jika kurang, terima kekurangan sesuai proses fisik lalu kirim total tunai dengan kunci baru. Jika proses dibatalkan sebelum uang diterima, panggil DELETE estimasi. POST estimasi berikutnya menghitung ulang biaya. Tiket tetap aktif sampai pelunasan tersimpan.
+4. **Respons keluar tidak pasti.** Pertahankan quote_id, nominal, dan kunci. Cek GET tiket. Jika KELUAR, ambil struk. Jika MASUK, ulangi POST konfirmasi dengan payload dan kunci yang sama. Jangan menerima uang lagi. Setelah berhasil, cetak struk dan buka pintu secara manual. Menonaktifkan tombol selama request membantu mencegah klik ganda.
+5. Kunci berlaku per akun dan operasi. Panjang 8–100 karakter dengan huruf, angka, garis bawah, atau tanda hubung. Pengulangan sukses dengan input yang sama mengembalikan respons awal, bahkan jika status tiket sudah berubah. Input berbeda dengan kunci yang sudah berhasil menghasilkan 409. Operasi yang gagal sebelum commit tidak menyimpan keberhasilan.
+
+#Pada respons log, next_before adalah ID string untuk halaman berikutnya atau null. Kirim kembali nilainya sebagai query before.
+
+## Error khusus parkir
+
+Semua error memakai objek error berisi code dan message seperti contoh sebelumnya.
+
+| Status | Code | Tindakan frontend |
+|---|---|---|
+| 409 | RATE_UNAVAILABLE | Pilih jenis dengan tarif aktif |
+| 409 | AREA_UNAVAILABLE / AREA_FULL | Muat ulang area dan pilih area lain |
+| 409 | ALREADY_PARKED | Tolak pencatatan ganda atau koreksi kendaraan aktif |
+| 409 | VEHICLE_TYPE_MISMATCH | Periksa ulang jenis kendaraan yang dimasukkan |
+| 409 | PLATE_MISMATCH | Verifikasi ulang plat fisik dan tiket |
+| 409 | ALREADY_EXITED | Ambil struk transaksi lama |
+| 409 | QUOTE_CHANGED | Cek status tiket. Jika masih MASUK, cek estimasi aktif sebelum memproses pembayaran |
+| 409 | INSUFFICIENT_CASH | Tampilkan biaya yang sama dan minta pelunasan |
+| 409 | NOT_PAID | Struk tersedia setelah pelunasan |
+| 409 | IDEMPOTENCY_CONFLICT | Jangan mengganti payload pada operasi lama yang sudah disimpan |

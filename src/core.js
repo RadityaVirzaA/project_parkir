@@ -1,0 +1,50 @@
+﻿import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash } from 'node:crypto';
+import { promisify } from 'node:util';
+const scrypt = promisify(scryptCallback);
+export const roles = ['petugas_masuk', 'petugas_keluar', 'admin', 'owner'];
+export class AppError extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+export function requireValue(condition, message) {
+  if (!condition) throw new AppError(400, 'VALIDATION_ERROR', message);
+}
+export function positiveInt(value, name) {
+  requireValue(Number.isSafeInteger(value) && value > 0 && value <= 2147483647, `${name} harus bilangan bulat positif`);
+  return value;
+}
+export function textValue(value, name, max = 100) {
+  requireValue(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max, `${name} tidak valid`);
+  return value.trim();
+}
+export function passwordValue(value) {
+  requireValue(typeof value === 'string' && value.length >= 10 && value.length <= 128, 'Password harus 10–128 karakter');
+  return value;
+}
+export async function hashPassword(password) {
+  const salt = randomBytes(16).toString('hex');
+  const key = await scrypt(password, salt, 64);
+  return `${salt}:${key.toString('hex')}`;
+}
+export async function verifyPassword(password, stored) {
+  const [salt, hex] = stored.split(':');
+  const actual = await scrypt(password, salt, 64);
+  const expected = Buffer.from(hex, 'hex');
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+export const tokenHash = token => createHash('sha256').update(token).digest('hex');
+export const newToken = () => randomBytes(32).toString('hex');
+export async function transaction(pool, work) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await work(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    try { await connection.rollback(); } catch { /* Pertahankan error asli. */ }
+    throw error;
+  } finally { connection.release(); }
+}
+export async function audit(connection, userId, action, entityId, detail = {}) {
+  await connection.execute('INSERT INTO activity_logs (user_id, action, entity_id, detail) VALUES (?,?,?,?)', [userId, action, String(entityId), JSON.stringify(detail)]);
+}

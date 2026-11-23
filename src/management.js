@@ -1,0 +1,102 @@
+﻿import { AppError, audit, positiveInt, requireValue, transaction } from './core.js';
+import { one, plateNumber, vehicleType } from './parking.js';
+
+function pagination(query) {
+  const page = positiveInt(Number(query.page ?? 1), 'page');
+  const limit = positiveInt(Number(query.limit ?? 50), 'limit');
+  requireValue(limit <= 100, 'limit maksimal 100');
+  return { page, limit, offset: (page - 1) * limit };
+}
+
+export function reportRange(start, end) {
+  function midnight(value) {
+    requireValue(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value), 'Tanggal harus YYYY-MM-DD');
+    const utc = new Date(value + 'T00:00:00.000Z');
+    requireValue(Number.isFinite(+utc) && utc.toISOString().slice(0, 10) === value &&
+      value >= '1001-01-01' && value <= '9999-12-30', 'Tanggal tidak valid');
+    return new Date(+utc - 7 * 3600000);
+  }
+  const from = midnight(start);
+  const last = midnight(end);
+  requireValue(last >= from, 'akhir harus sama atau setelah mulai');
+  return [from, new Date(+last + 86400000)];
+}
+
+export function registerManagement(app, pool, allow) {
+  app.get('/api/admin/tarif', async (req, res) => {
+    const [rows] = await pool.query('SELECT vehicle_type,hourly_rate,active FROM rates ORDER BY vehicle_type');
+    res.json({ data: rows });
+  });
+
+  app.post('/api/admin/tarif', async (req, res) => {
+    const type = vehicleType(req.body?.vehicle_type);
+    const rate = positiveInt(req.body?.hourly_rate, 'hourly_rate');
+    await transaction(pool, async connection => {
+      await connection.execute('INSERT INTO rates (vehicle_type,hourly_rate) VALUES (?,?)', [type, rate]);
+      await audit(connection, req.user.id, 'RATE_CREATE', type, { hourly_rate: rate });
+    });
+    res.status(201).json({ data: { vehicle_type: type, hourly_rate: rate, active: true } });
+  });
+
+  app.patch('/api/admin/tarif/:type', async (req, res) => {
+    const type = vehicleType(req.params.type);
+    const rate = positiveInt(req.body?.hourly_rate, 'hourly_rate');
+    const active = req.body?.active;
+    requireValue(typeof active === 'boolean', 'active harus boolean');
+    await transaction(pool, async connection => {
+      const row = await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? FOR UPDATE', [type]);
+      if (!row) throw new AppError(404, 'NOT_FOUND', 'Tarif tidak ditemukan');
+      await connection.execute('UPDATE rates SET hourly_rate=?,active=? WHERE vehicle_type=?', [rate, active, type]);
+      await audit(connection, req.user.id, 'RATE_UPDATE', type, { hourly_rate: rate, active });
+    });
+    res.json({ data: { vehicle_type: type, hourly_rate: rate, active } });
+  });
+
+  app.get('/api/admin/kendaraan', async (req, res) => {
+    const { page, limit, offset } = pagination(req.query);
+    const params = [];
+    const filter = req.query.plate === undefined ? '' : ' WHERE plate=?';
+    if (filter) params.push(plateNumber(req.query.plate));
+    const [rows] = await pool.execute('SELECT id,plate,vehicle_type FROM vehicles'+filter+' ORDER BY id DESC LIMIT ? OFFSET ?',
+      [...params, limit, offset]);
+    res.json({ data: rows, page, limit });
+  });
+
+  app.patch('/api/admin/kendaraan/:id', async (req, res) => {
+    const id = positiveInt(Number(req.params.id), 'id');
+    const plate = req.body?.plate === undefined ? null : plateNumber(req.body.plate);
+    const type = req.body?.vehicle_type === undefined ? null : vehicleType(req.body.vehicle_type);
+    requireValue(plate !== null || type !== null, 'Isi plate atau vehicle_type');
+    const data = await transaction(pool, async connection => {
+      if (type && !await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? AND active=1 LOCK IN SHARE MODE', [type])) {
+        throw new AppError(409, 'RATE_UNAVAILABLE', 'Jenis kendaraan aktif tidak tersedia');
+      }
+      const current = await one(connection, 'SELECT id,plate,vehicle_type FROM vehicles WHERE id=? FOR UPDATE', [id]);
+      if (!current) throw new AppError(404, 'NOT_FOUND', 'Kendaraan tidak ditemukan');
+      if (await one(connection, 'SELECT id FROM parking_transactions WHERE active_vehicle_id=?', [id])) {
+        throw new AppError(409, 'ALREADY_PARKED', 'Kendaraan aktif tidak dapat dikoreksi');
+      }
+      const updated = { id, plate: plate ?? current.plate, vehicle_type: type ?? current.vehicle_type };
+      await connection.execute('UPDATE vehicles SET plate=?,vehicle_type=? WHERE id=?', [updated.plate, updated.vehicle_type, id]);
+      await audit(connection, req.user.id, 'VEHICLE_UPDATE', id, { before: current, after: updated });
+      return updated;
+    });
+    res.json({ data });
+  });
+
+  app.get('/api/laporan/pendapatan', allow('owner'), async (req, res) => {
+    const { mulai, akhir } = req.query;
+    const { page, limit, offset } = pagination(req.query);
+    const range = reportRange(mulai, akhir);
+    const where = " FROM parking_transactions WHERE status='KELUAR' AND exit_at>=? AND exit_at<?";
+    const data = await transaction(pool, async connection => {
+      const summary = await one(connection, 'SELECT COUNT(*) AS count,CAST(COALESCE(SUM(fee),0) AS CHAR) AS total_revenue'+where, range);
+      const [transactions] = await connection.execute(
+        'SELECT id,ticket,plate,vehicle_type,area_id,area_name,entry_at,exit_at,fee'+where+' ORDER BY exit_at DESC,id DESC LIMIT ? OFFSET ?',
+        [...range, limit, offset]);
+      return { mulai, akhir, timezone: 'Asia/Jakarta', page, limit, count: Number(summary.count),
+        total_revenue: summary.total_revenue, transactions };
+    });
+    res.json({ data });
+  });
+}
