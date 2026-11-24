@@ -8,6 +8,12 @@ function pagination(query) {
   return { page, limit, offset: (page - 1) * limit };
 }
 
+async function requireActiveRate(connection, type) {
+  if (!await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? AND active=1 LOCK IN SHARE MODE', [type])) {
+    throw new AppError(409, 'RATE_UNAVAILABLE', 'Jenis kendaraan aktif tidak tersedia');
+  }
+}
+
 export function reportRange(start, end) {
   function midnight(value) {
     requireValue(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value), 'Tanggal harus YYYY-MM-DD');
@@ -62,15 +68,26 @@ export function registerManagement(app, pool, allow) {
     res.json({ data: rows, page, limit });
   });
 
+  app.post('/api/admin/kendaraan', async (req, res) => {
+    const plate = plateNumber(req.body?.plate);
+    const type = vehicleType(req.body?.vehicle_type);
+    const data = await transaction(pool, async connection => {
+      await requireActiveRate(connection, type);
+      const [insert] = await connection.execute('INSERT INTO vehicles (plate,vehicle_type) VALUES (?,?)', [plate, type]);
+      const created = { id: insert.insertId, plate, vehicle_type: type };
+      await audit(connection, req.user.id, 'VEHICLE_CREATE', created.id, { plate, vehicle_type: type });
+      return created;
+    });
+    res.status(201).json({ data });
+  });
+
   app.patch('/api/admin/kendaraan/:id', async (req, res) => {
     const id = positiveInt(Number(req.params.id), 'id');
     const plate = req.body?.plate === undefined ? null : plateNumber(req.body.plate);
     const type = req.body?.vehicle_type === undefined ? null : vehicleType(req.body.vehicle_type);
     requireValue(plate !== null || type !== null, 'Isi plate atau vehicle_type');
     const data = await transaction(pool, async connection => {
-      if (type && !await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? AND active=1 LOCK IN SHARE MODE', [type])) {
-        throw new AppError(409, 'RATE_UNAVAILABLE', 'Jenis kendaraan aktif tidak tersedia');
-      }
+      if (type) await requireActiveRate(connection, type);
       const current = await one(connection, 'SELECT id,plate,vehicle_type FROM vehicles WHERE id=? FOR UPDATE', [id]);
       if (!current) throw new AppError(404, 'NOT_FOUND', 'Kendaraan tidak ditemukan');
       if (await one(connection, 'SELECT id FROM parking_transactions WHERE active_vehicle_id=?', [id])) {
@@ -82,6 +99,21 @@ export function registerManagement(app, pool, allow) {
       return updated;
     });
     res.json({ data });
+  });
+
+  app.delete('/api/admin/kendaraan/:id', async (req, res) => {
+    const id = positiveInt(Number(req.params.id), 'id');
+    await transaction(pool, async connection => {
+      // Kunci kendaraan sebelum membaca riwayat agar pencatatan masuk tidak dapat menyisipkan transaksi baru.
+      const current = await one(connection, 'SELECT id,plate,vehicle_type FROM vehicles WHERE id=? FOR UPDATE', [id]);
+      if (!current) throw new AppError(404, 'NOT_FOUND', 'Kendaraan tidak ditemukan');
+      if (await one(connection, 'SELECT id FROM parking_transactions WHERE vehicle_id=? LIMIT 1', [id])) {
+        throw new AppError(409, 'DATA_IN_USE', 'Kendaraan memiliki riwayat transaksi');
+      }
+      await connection.execute('DELETE FROM vehicles WHERE id=?', [id]);
+      await audit(connection, req.user.id, 'VEHICLE_DELETE', id, { plate: current.plate, vehicle_type: current.vehicle_type });
+    });
+    res.sendStatus(204);
   });
 
   app.get('/api/laporan/pendapatan', allow('owner'), async (req, res) => {

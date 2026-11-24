@@ -1,6 +1,6 @@
 ﻿# Dokumentasi API Backend Parkir
 
-Base URL: http://localhost:3000/api. JSON request memakai Content-Type: application/json. Selain health/login, kirim Authorization: Bearer TOKEN. Respons sukses dibungkus `data`. Logout dan pembatalan estimasi mengembalikan 204 tanpa body. Waktu sesi berupa ISO UTC. Endpoint akun dan area dijelaskan lebih dulu.
+Base URL: http://localhost:3000/api. JSON request memakai Content-Type: application/json. Selain health/login, kirim Authorization: Bearer TOKEN. Respons sukses dibungkus `data`. Logout, pembatalan estimasi, dan penghapusan kendaraan mengembalikan 204 tanpa body. Waktu sesi berupa ISO UTC. Endpoint akun dan area dijelaskan lebih dulu.
 
 | Method | Path | Peran | Request |
 |---|---|---|---|
@@ -91,7 +91,9 @@ Kolom Request berisi JSON kecuali parameter path/query yang disebutkan. Dua endp
 | POST | /admin/tarif | admin | {"vehicle_type":"motor","hourly_rate":2000} |
 | PATCH | /admin/tarif/:type | admin | {"hourly_rate":2500,"active":true} (keduanya wajib) |
 | GET | /admin/kendaraan | admin | Query opsional plate, page, limit. Pencarian plat persis setelah normalisasi |
+| POST | /admin/kendaraan | admin | {"plate":"B 1234 CD","vehicle_type":"motor"} (keduanya wajib) |
 | PATCH | /admin/kendaraan/:id | admin | {"plate":"B1234CE","vehicle_type":"motor"} (minimal satu field) |
+| DELETE | /admin/kendaraan/:id | admin | ID kendaraan pada path, tanpa body |
 | GET | /laporan/pendapatan | owner | Query mulai dan akhir, keduanya YYYY-MM-DD. Query opsional page dan limit |
 
 Path :ticket memakai nomor tiket UUID, sedangkan :id memakai ID numerik. Waktu API berbentuk ISO UTC. Tanggal laporan menggunakan WIB (Asia/Jakarta), dengan kedua tanggal termasuk dalam rentang. Filter memakai exit_at, yaitu waktu server ketika transaksi keluar disimpan. Biaya memakai quoted_at. Halaman dimulai dari 1, limit default 50 dan maksimum 100. Gunakan total_revenue dari server untuk seluruh rentang, termasuk transaksi di luar halaman saat ini.
@@ -119,7 +121,14 @@ Contoh respons admin dan jenis kendaraan:
     GET tarif 200: {"data":[{"vehicle_type":"motor","hourly_rate":2000,"active":1}]}
     PATCH tarif 200: {"data":{"vehicle_type":"motor","hourly_rate":2500,"active":true}}
     GET kendaraan 200: {"data":[{"id":1,"plate":"B1234CD","vehicle_type":"motor"}],"page":1,"limit":50}
+    POST kendaraan 201: {"data":{"id":1,"plate":"B1234CD","vehicle_type":"motor"}}
     PATCH kendaraan 200: {"data":{"id":1,"plate":"B1234CE","vehicle_type":"motor"}}
+
+POST menghapus spasi dan mengubah plat ke huruf besar. Hasil normalisasi harus berisi 3–12 huruf ASCII atau angka. `vehicle_type` dinormalisasi dengan memangkas spasi di awal dan akhir serta mengubahnya ke huruf kecil. Jenis kendaraan harus memiliki tarif aktif. Input yang salah atau tidak lengkap menghasilkan `400 VALIDATION_ERROR`. Plat yang sudah terdaftar menghasilkan `409 DUPLICATE`, dan jenis tanpa tarif aktif menghasilkan `409 RATE_UNAVAILABLE`.
+
+DELETE berhasil dengan `204` tanpa body untuk kendaraan yang belum pernah memiliki transaksi. Jika kendaraan memiliki transaksi berstatus `MASUK` atau `KELUAR`, responsnya `409 DATA_IN_USE`. ID yang tidak valid menghasilkan `400 VALIDATION_ERROR` dan ID yang tidak ditemukan menghasilkan `404 NOT_FOUND`.
+
+Pembuatan dan penghapusan yang berhasil tercatat pada log Admin sebagai `VEHICLE_CREATE` dan `VEHICLE_DELETE`. Log memuat ID akun Admin, ID kendaraan, plat, dan jenis kendaraan. Semua endpoint Admin kendaraan mengembalikan `401` jika sesi tidak valid dan `403` jika peran akun selain Admin.
 
 Contoh GET /laporan/pendapatan?mulai=2026-11-24&akhir=2026-11-24 (200):
 

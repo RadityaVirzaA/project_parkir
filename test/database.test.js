@@ -49,6 +49,7 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       if (key) headers['Idempotency-Key'] = key;
       if (body !== undefined) headers['Content-Type'] = 'application/json';
       const response = await fetch(base + path, { method, headers, body: JSON.stringify(body) });
+      if (response.status === 204) assert.equal(await response.text(), '');
       const result = response.status === 204 ? null : await response.json();
       if (status !== null) assert.equal(response.status, status, JSON.stringify(result));
       return status === null ? { status: response.status, ...result } : result?.data ?? result?.error;
@@ -71,6 +72,59 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       api(status, 'POST', '/parkir/masuk', entry, { plate, vehicle_type:'motor', area_id }, key);
     const park = (method, path, body, key, status = 200) =>
       api(status, method, '/parkir' + path, exit, body, key);
+
+    const vehicles = '/admin/kendaraan';
+    await t.test('Admin dapat membuat, membaca, mengoreksi, dan menghapus kendaraan tanpa transaksi', async () => {
+      const input = { plate: 'b 505 aa', vehicle_type: ' MOTOR ' };
+      const creates = await Promise.all([input, { plate: 'B505AA', vehicle_type: 'motor' }].map(body =>
+        api(null, 'POST', vehicles, adminToken, body)));
+      assert.deepEqual(creates.map(response => response.status).sort(), [201, 409]);
+      assert.equal(creates.find(response => response.status === 409).error.code, 'DUPLICATE');
+      const created = creates.find(response => response.status === 201).data;
+      assert.deepEqual(created, { id: created.id, plate: 'B505AA', vehicle_type: 'motor' });
+      const path = vehicles + '/' + created.id;
+      const search = plate => api(200, 'GET', vehicles + '?plate=' + encodeURIComponent(plate), adminToken);
+      assert.deepEqual(await search(input.plate), [created]);
+
+      for (const [method, route, body] of [
+        ['GET', vehicles], ['POST', vehicles, input],
+        ['PATCH', path, { plate: 'B506AA' }], ['DELETE', path]
+      ]) {
+        assert.equal((await api(401, method, route, null, body)).code, 'UNAUTHENTICATED');
+        for (const token of [entry, exit, owner]) {
+          assert.equal((await api(403, method, route, token, body)).code, 'FORBIDDEN');
+        }
+      }
+
+      for (const body of [{}, { ...input, plate: 'B@1' }, { ...input, vehicle_type: 1 }]) {
+        assert.equal((await api(400, 'POST', vehicles, adminToken, body)).code, 'VALIDATION_ERROR');
+      }
+      await api(201, 'POST', '/admin/tarif', adminToken, { vehicle_type: 'mobil', hourly_rate: 5000 });
+      await api(200, 'PATCH', '/admin/tarif/mobil', adminToken, { hourly_rate: 5000, active: false });
+      for (const vehicle_type of ['mobil', 'jenis-tidak-terdaftar']) {
+        const error = await api(409, 'POST', vehicles, adminToken, { plate: 'B506AA', vehicle_type });
+        assert.equal(error.code, 'RATE_UNAVAILABLE');
+      }
+      assert.deepEqual(await search('B506AA'), []);
+      assert.equal((await api(400, 'DELETE', vehicles + '/0', adminToken)).code, 'VALIDATION_ERROR');
+
+      const updated = { ...created, plate: 'B506AA' };
+      assert.deepEqual(await api(200, 'PATCH', path, adminToken, { plate: updated.plate }), updated);
+      assert.deepEqual(await search(created.plate), []);
+      assert.deepEqual(await search(updated.plate), [updated]);
+      assert.equal(await api(204, 'DELETE', path, adminToken), undefined);
+      assert.deepEqual(await search(updated.plate), []);
+      assert.equal((await api(404, 'DELETE', path, adminToken)).code, 'NOT_FOUND');
+
+      const adminUser = await api(200, 'GET', '/auth/me', adminToken);
+      const records = await api(200, 'GET', '/admin/log', adminToken);
+      const actions = records.filter(record => record.entity_id === String(created.id) && record.action.startsWith('VEHICLE_'));
+      assert.deepEqual(actions.map(record => [record.action, record.user_id, record.detail]), [
+        ['VEHICLE_DELETE', adminUser.id, { plate: updated.plate, vehicle_type: updated.vehicle_type }],
+        ['VEHICLE_UPDATE', adminUser.id, { before: created, after: updated }],
+        ['VEHICLE_CREATE', adminUser.id, { plate: created.plate, vehicle_type: created.vehicle_type }]
+      ]);
+    });
 
     const areaWinner = await (async () => {
         const entries = await Promise.all([enter('B 101 AA', areaA, randomUUID(), null), enter('B102AA', areaA, randomUUID(), null)]);
@@ -96,6 +150,7 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
     const ticket = entries[0];
     const endpoint = '/' + ticket.id;
     const [vehicle] = await api(200,'GET','/admin/kendaraan?plate=B300AA',adminToken);
+    assert.equal((await api(409, 'DELETE', vehicles + '/' + vehicle.id, adminToken)).code, 'DATA_IN_USE');
     assert.equal((await api(409,'PATCH','/admin/kendaraan/'+vehicle.id,adminToken,{plate:'B301AA'})).code, 'ALREADY_PARKED');
     assert.equal((await api(409,'PATCH','/admin/area/'+areaB,adminToken,{name:'B',capacity:1,active:true})).code, 'CAPACITY_TOO_SMALL');
     await api(200,'PATCH','/admin/tarif/motor',adminToken,{ hourly_rate:7000,active:true });
@@ -119,8 +174,13 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
     const cash = {quote_id:second.quote_id,cash_received:5000};
     const paymentKey = randomUUID();
 
+    const spare = await api(201, 'POST', vehicles, adminToken, { plate: 'B507AA', vehicle_type: 'motor' });
     await db.query("CREATE TRIGGER fail_audit BEFORE INSERT ON activity_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='intentional test failure'");
     try {
+      await api(500, 'POST', vehicles, adminToken, { plate: 'B508AA', vehicle_type: 'motor' });
+      await api(500, 'DELETE', vehicles + '/' + spare.id, adminToken);
+      assert.deepEqual(await api(200, 'GET', vehicles + '?plate=B508AA', adminToken), []);
+      assert.deepEqual(await api(200, 'GET', vehicles + '?plate=B507AA', adminToken), [spare]);
       await enter('B400AA',areaB,randomUUID(),500);
       await park('POST',payment,cash,paymentKey,500);
       const [[{ occupied }]] = await db.execute('SELECT occupied FROM parking_areas WHERE id=?',[areaB]);
@@ -150,6 +210,7 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
     const records = await api(200, 'GET', '/admin/log', adminToken);
     assert.equal(records.find(record => record.action === 'PARKING_EXIT').detail.cash_received, 5000);
     await api(200,'PATCH','/admin/kendaraan/'+vehicle.id,adminToken,{plate:'B301AA'});
+    assert.equal((await api(409, 'DELETE', vehicles + '/' + vehicle.id, adminToken)).code, 'DATA_IN_USE');
     assert.equal((await park('GET',endpoint+'/struk')).plate,'B300AA');
     const reentry = await enter('B301AA',areaB);
     assert.equal(reentry.hourly_rate,7000);
