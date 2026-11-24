@@ -58,6 +58,17 @@ export function registerManagement(app, pool, allow) {
     res.json({ data: { vehicle_type: type, hourly_rate: rate, active } });
   });
 
+  app.delete('/api/admin/tarif/:type', async (req, res) => {
+    const type = vehicleType(req.params.type);
+    await transaction(pool, async connection => {
+      const rate = await one(connection, 'SELECT hourly_rate,active FROM rates WHERE vehicle_type=? FOR UPDATE', [type]);
+      if (!rate) throw new AppError(404, 'NOT_FOUND', 'Tarif tidak ditemukan');
+      await connection.execute('DELETE FROM rates WHERE vehicle_type=?', [type]);
+      await audit(connection, req.user.id, 'RATE_DELETE', type, rate);
+    });
+    res.sendStatus(204);
+  });
+
   app.get('/api/admin/kendaraan', async (req, res) => {
     const { page, limit, offset } = pagination(req.query);
     const params = [];

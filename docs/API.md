@@ -1,6 +1,6 @@
 ﻿# Dokumentasi API Backend Parkir
 
-Base URL: http://localhost:3000/api. JSON request memakai Content-Type: application/json. Selain health/login, kirim Authorization: Bearer TOKEN. Respons sukses dibungkus `data`. Logout, pembatalan estimasi, dan penghapusan kendaraan mengembalikan 204 tanpa body. Waktu sesi berupa ISO UTC. Endpoint akun dan area dijelaskan lebih dulu.
+Base URL: http://localhost:3000/api. JSON request memakai Content-Type: application/json. Selain health/login, kirim Authorization: Bearer TOKEN. Respons sukses dibungkus `data`. Logout, pembatalan estimasi, dan penghapusan data master mengembalikan 204 tanpa body. Waktu sesi berupa ISO UTC.
 
 | Method | Path | Peran | Request |
 |---|---|---|---|
@@ -12,12 +12,28 @@ Base URL: http://localhost:3000/api. JSON request memakai Content-Type: applicat
 | GET | /admin/users | admin | Tidak ada |
 | POST | /admin/users | admin | {"username":"masuk1","password":"password-anda","role":"petugas_masuk"} |
 | PATCH | /admin/users/:id | admin | {"role":"petugas_keluar","active":true,"password":"password-baru"} (minimal satu field) |
+| DELETE | /admin/users/:id | admin | ID akun pada path, tanpa body |
 | GET | /admin/area | admin | Tidak ada |
 | POST | /admin/area | admin | {"name":"Area A","capacity":20} |
 | PATCH | /admin/area/:id | admin | {"name":"Area A","capacity":30,"active":true} (ketiganya wajib) |
+| DELETE | /admin/area/:id | admin | ID area pada path, tanpa body |
 | GET | /admin/log?before=123 | admin | Cursor before opsional, berisi ID log. Maksimal 100 baris per halaman |
 
-Role: petugas_masuk, petugas_keluar, admin, owner. Admin tidak dapat mengubah akun sendiri melalui endpoint pengguna. Penonaktifan pengguna/area memakai PATCH active=false; tidak ada penghapusan permanen.
+Role: petugas_masuk, petugas_keluar, admin, owner. Admin tidak dapat mengubah akun sendiri melalui endpoint pengguna. Penonaktifan pengguna, area, dan tarif tetap memakai PATCH dengan `active: false` serta field wajib pada masing-masing endpoint.
+
+PATCH dan DELETE akun hanya dapat diterapkan ke akun lain oleh Admin yang masih aktif saat transaksi berlangsung. Jika akun pelaku sempat lolos autentikasi tetapi kemudian dinonaktifkan, dihapus, atau berubah peran sebelum pemeriksaan di dalam transaksi, responsnya `403 FORBIDDEN`. Aturan ini menjaga setidaknya satu Admin tetap aktif, termasuk saat permintaan berjalan bersamaan. PATCH terhadap akun sendiri tetap menghasilkan `400 VALIDATION_ERROR`.
+
+### Penghapusan User, Tarif, dan Area
+
+DELETE hanya tersedia untuk Admin dan berhasil dengan `204` tanpa body. Parameter yang tidak valid menghasilkan `400 VALIDATION_ERROR`, data yang tidak ditemukan menghasilkan `404 NOT_FOUND`, dan data yang masih terpakai menghasilkan `409 DATA_IN_USE`. Sesi tidak valid menghasilkan `401 UNAUTHENTICATED`. Peran selain Admin atau percobaan menghapus akun sendiri menghasilkan `403 FORBIDDEN`.
+
+| Data | Kondisi yang menghasilkan `409 DATA_IN_USE` | Log sukses |
+|---|---|---|
+| User | Akun tercatat sebagai petugas masuk atau keluar pada transaksi, pelaku pada log aktivitas, atau pemilik rekaman permintaan parkir | `USER_DELETE` |
+| Tarif | Jenis tarif direferensikan oleh kendaraan atau transaksi parkir | `RATE_DELETE` |
+| Area | Area masih terisi atau direferensikan oleh transaksi parkir | `AREA_DELETE` |
+
+Referensi transaksi berlaku untuk status `MASUK` maupun `KELUAR`. Penghapusan User yang berhasil juga mencabut sesinya. Log pengelolaan lama yang mencatat data sebagai objek perubahan tetap tersimpan. Penghapusan dan log sukses disimpan dalam satu transaksi. Jika log gagal disimpan, penghapusan dibatalkan. Log mencatat Admin pelaku, ID atau jenis tarif, dan data sebelum dihapus tanpa hash password atau token.
 
 ## Contoh respons
 
@@ -90,6 +106,7 @@ Kolom Request berisi JSON kecuali parameter path/query yang disebutkan. Dua endp
 | GET | /admin/tarif | admin | Tanpa body |
 | POST | /admin/tarif | admin | {"vehicle_type":"motor","hourly_rate":2000} |
 | PATCH | /admin/tarif/:type | admin | {"hourly_rate":2500,"active":true} (keduanya wajib) |
+| DELETE | /admin/tarif/:type | admin | Jenis tarif pada path, dipangkas dan dinormalisasi ke huruf kecil, tanpa body |
 | GET | /admin/kendaraan | admin | Query opsional plate, page, limit. Pencarian plat persis setelah normalisasi |
 | POST | /admin/kendaraan | admin | {"plate":"B 1234 CD","vehicle_type":"motor"} (keduanya wajib) |
 | PATCH | /admin/kendaraan/:id | admin | {"plate":"B1234CE","vehicle_type":"motor"} (minimal satu field) |

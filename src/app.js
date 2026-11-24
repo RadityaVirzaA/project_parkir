@@ -1,7 +1,20 @@
 ﻿import express from 'express';
-import { registerParking } from './parking.js';
+import { one, registerParking } from './parking.js';
 import { registerManagement } from './management.js';
 import { AppError, requireValue, positiveInt, textValue, passwordValue, roles, hashPassword, verifyPassword, newToken, tokenHash, transaction, audit } from './core.js';
+
+async function lockAdminUserChange(connection, actorId, targetId) {
+  const lockUser = id => one(connection, 'SELECT id,username,role,active FROM users WHERE id=? FOR UPDATE', [id]);
+  // PATCH dan DELETE selalu mengunci kedua akun dari ID terkecil.
+  const lower = await lockUser(Math.min(actorId, targetId));
+  const higher = await lockUser(Math.max(actorId, targetId));
+  const [actor, target] = actorId < targetId ? [lower, higher] : [higher, lower];
+  // Pelaku yang berbeda dari target tetap Admin aktif sampai transaksi selesai.
+  if (!actor?.active || actor.role !== 'admin') throw new AppError(403,'FORBIDDEN','Peran tidak memiliki akses');
+  if (!target) throw new AppError(404,'NOT_FOUND','Pengguna tidak ditemukan');
+  return target;
+}
+
 export function createApp(pool) {
   const app = express();
   app.disable('x-powered-by');
@@ -74,12 +87,21 @@ export function createApp(pool) {
     if (active !== undefined) requireValue(typeof active === 'boolean','active harus boolean');
     const hash = password === undefined ? null : await hashPassword(passwordValue(password));
     await transaction(pool,async c => {
-      const [rows] = await c.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[id]);
-      if (!rows[0]) throw new AppError(404,'NOT_FOUND','Pengguna tidak ditemukan');
+      await lockAdminUserChange(c,req.user.id,id);
       await c.execute('UPDATE users SET role=COALESCE(?,role),active=COALESCE(?,active),password_hash=COALESCE(?,password_hash) WHERE id=?',[role ?? null,active ?? null,hash,id]);
       await c.execute('DELETE FROM sessions WHERE user_id=?',[id]);
       await audit(c,req.user.id,'USER_UPDATE',id,{role,active,password_changed:hash !== null});
     }); res.json({data:{id}});
+  });
+  app.delete('/api/admin/users/:id',async (req,res) => {
+    const id = positiveInt(Number(req.params.id),'id');
+    if (id === req.user.id) throw new AppError(403,'FORBIDDEN','Admin tidak dapat menghapus akun sendiri');
+    await transaction(pool,async c => {
+      const target = await lockAdminUserChange(c,req.user.id,id);
+      await c.execute('DELETE FROM users WHERE id=?',[id]);
+      await audit(c,req.user.id,'USER_DELETE',id,{username:target.username,role:target.role,active:target.active});
+    });
+    res.sendStatus(204);
   });
   app.get('/api/admin/area',async (req,res) => {
     const [rows] = await pool.query('SELECT * FROM parking_areas ORDER BY id'); res.json({data:rows});
@@ -104,6 +126,17 @@ export function createApp(pool) {
       await c.execute('UPDATE parking_areas SET name=?,capacity=?,active=? WHERE id=?',[name,capacity,req.body.active,id]);
       await audit(c,req.user.id,'AREA_UPDATE',id,{name,capacity,active:req.body.active});
     }); res.json({data:{id}});
+  });
+  app.delete('/api/admin/area/:id',async (req,res) => {
+    const id = positiveInt(Number(req.params.id),'id');
+    await transaction(pool,async c => {
+      const [[area]] = await c.execute('SELECT name,capacity,occupied,active FROM parking_areas WHERE id=? FOR UPDATE',[id]);
+      if (!area) throw new AppError(404,'NOT_FOUND','Area tidak ditemukan');
+      if (area.occupied > 0) throw new AppError(409,'DATA_IN_USE','Area masih terisi');
+      await c.execute('DELETE FROM parking_areas WHERE id=?',[id]);
+      await audit(c,req.user.id,'AREA_DELETE',id,area);
+    });
+    res.sendStatus(204);
   });
   app.get('/api/admin/log',async (req,res) => {
     const before = req.query.before === undefined ? '18446744073709551615' : String(req.query.before);
