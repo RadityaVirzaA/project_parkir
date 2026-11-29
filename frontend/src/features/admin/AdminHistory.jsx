@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button, Field, LoadingIndicator, Notice, StatusLabel } from '../../components/ui.jsx';
+import { MetricStrip } from '../../components/role-visuals.jsx';
 import { formatDateTime, formatRupiah, formatVehicleType } from '../../lib/format.js';
 import { adminHistoryFilter, loadAdminHistory } from './adminModel.js';
+import { AdminHeading } from './AdminOverview.jsx';
 
 const firstPage = { mode: 'plate', value: '', status: '', page: 1 };
 const historyColumns = [
@@ -109,12 +111,8 @@ export function AdminHistory({ api }) {
 
   return (
     <section className="admin-page" aria-labelledby="admin-history-title">
-      <header className="admin-heading">
-        <div>
-          <h1 id="admin-history-title">Riwayat parkir</h1>
-          <p className="admin-description">Lihat transaksi aktif dan selesai menurut plat atau kode tiket.</p>
-        </div>
-      </header>
+      <AdminHeading id="admin-history-title" title="Riwayat parkir"
+        description="Lihat transaksi aktif dan selesai menurut plat atau kode tiket." />
       <form className="admin-history-filter" onSubmit={submit} noValidate>
         <Field label="Cari berdasarkan">
           <select value={mode} onChange={event => { setMode(event.target.value); setInput(''); setError(''); }}>
@@ -150,6 +148,10 @@ export function AdminHistory({ api }) {
           <h2 id="admin-history-results" ref={resultRef} tabIndex={-1}>
             {query.value ? <>Hasil untuk <span className="type-code">{query.value}</span></> : defaultTitle}
           </h2>
+          <MetricStrip className="admin-metrics" label="Ringkasan riwayat" items={[
+            { label: 'Transaksi sesuai filter', value: report.count },
+            { label: 'Transaksi di halaman', value: report.data.length }
+          ]} />
           {report.data.length > 0 ? <HistoryTable rows={report.data} /> :
             <Notice>Belum ada transaksi yang cocok.</Notice>}
           {pages > 1 && (

@@ -102,14 +102,17 @@ function seedTransaction({ id, ticket, code = null, vehicle, area, entered, left
   };
 }
 
-export async function startFixture({ port = 0, origin, clock = () => new Date(), onRequest } = {}) {
+export async function startFixture({
+  port = 0, origin, clock = () => new Date(), onRequest,
+  areaNames = ['Area Utara', 'Area Selatan', 'Area Timur'], includeAreaBRevenue = false
+} = {}) {
   const users = new Map(Object.entries(testAccounts).map(([role, username], index) => [
     index + 1, { id: index + 1, username, role, active: true, password: testPassword },
   ]));
   const areas = new Map([
-    [1, { id: 1, name: 'Area Utara', ticket_prefix: 'A', capacity: 28, occupied: 1, active: true }],
-    [2, { id: 2, name: 'Area Selatan', ticket_prefix: 'B', capacity: 12, occupied: 0, active: true }],
-    [3, { id: 3, name: 'Area Timur', ticket_prefix: 'C', capacity: 1, occupied: 1, active: true }],
+    [1, { id: 1, name: areaNames[0], ticket_prefix: 'A', capacity: 28, occupied: 1, active: true }],
+    [2, { id: 2, name: areaNames[1], ticket_prefix: 'B', capacity: 12, occupied: 0, active: true }],
+    [3, { id: 3, name: areaNames[2], ticket_prefix: 'C', capacity: 1, occupied: 1, active: true }],
   ]);
   const rates = new Map([
     ['motor', { vehicle_type: 'motor', hourly_rate: 2000, active: true }],
@@ -129,20 +132,26 @@ export async function startFixture({ port = 0, origin, clock = () => new Date(),
     [3, seedTransaction({ id: 3, ticket: testTickets.closed, code: 'A-01', vehicle: vehicles.get(3), area: areas.get(1),
       entered: new Date(+previousExit - 75 * 60000), left: previousExit })],
   ]);
+  if (includeAreaBRevenue) {
+    const vehicle = { id: 4, plate: 'B8802QA', vehicle_type: 'motor' };
+    vehicles.set(vehicle.id, vehicle);
+    tickets.set(4, seedTransaction({ id: 4, ticket: randomUUID(), code: 'B-01', vehicle, area: areas.get(2),
+      entered: new Date(+previousExit - 105 * 60000), left: new Date(+previousExit - 30 * 60000) }));
+  }
   const sessions = new Map();
   const retries = new Map();
   const faults = [];
   const logs = [];
   const requests = [];
   const routes = [];
-  const next = { user: 5, area: 4, vehicle: 4, ticket: 4 };
+  const next = { user: 5, area: 4, vehicle: vehicles.size + 1, ticket: tickets.size + 1 };
   const values = map => [...map.values()];
 
   function audit(user, action, entityId, detail = {}) {
     logs.unshift({ id: String(logs.length + 1), user_id: user.id, action, entity_id: String(entityId),
       detail, created_at: clock().toISOString() });
   }
-  audit(users.get(1), 'AREA_CREATE', 1, { name: 'Area Utara', capacity: 28 });
+  audit(users.get(1), 'AREA_CREATE', 1, { name: areas.get(1).name, capacity: 28 });
   audit(users.get(3), 'PARKING_EXIT', 3, { fee: 4000, cash_received: 5000, change_due: 1000 });
 
   function revoke(id) {

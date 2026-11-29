@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, CircleCheck, Printer, Search } from 'lucide-react';
+import { ArrowRight, Banknote, CircleCheck, ClipboardCheck, Printer, Search } from 'lucide-react';
 import TicketHistory from '../../components/TicketHistory.jsx';
 import TicketPaper from '../../components/TicketPaper.jsx';
 import { Button, Field, LoadingIndicator, Notice, StatusLabel } from '../../components/ui.jsx';
+import { RoleArt } from '../../components/role-visuals.jsx';
 import { isUncertain } from '../../lib/api.js';
 import { formatDateTime, formatDuration, formatRupiah, formatVehicleType } from '../../lib/format.js';
 import {
@@ -12,6 +13,24 @@ import {
 import { fetchReceipt, findActiveTicket, findTicket, recoverPayment, storePayment } from '../../lib/parking-flow.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import '../operations.css';
+
+const departureSteps = [
+  ['Cari tiket', Search], ['Verifikasi', ClipboardCheck], ['Pembayaran', Banknote], ['Cetak struk', Printer]
+];
+
+function DepartureSteps({ current, historical = false }) {
+  return (
+    <ol className="departure-steps no-print" aria-label="Tahapan kendaraan keluar">
+      {departureSteps.map(([label, Icon], index) => (
+        <li key={label} aria-current={index === current ? 'step' : undefined}
+          data-completed={(!historical && index < current) || undefined}>
+          <Icon size={17} aria-hidden="true" />
+          <span>{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function TicketDetails({ ticket }) {
   const reference = ticketReference(ticket);
@@ -353,6 +372,7 @@ export default function ExitPage() {
         <header className="operator-heading no-print">
           <h1 tabIndex={-1} ref={resultTitle}>{receipt.reprint ? 'Cetak ulang struk' : 'Pembayaran tersimpan'}</h1>
         </header>
+        <DepartureSteps current={3} historical={receipt.reprint} />
         <div className="operator-result operator-receipt">
           <div className="operator-ink operator-result-actions on-asphalt no-print">
             {receipt.reprint ? <p>Gunakan salinan struk untuk transaksi ini.</p> : <>
@@ -382,6 +402,9 @@ export default function ExitPage() {
   const cancelHint = pending ? 'Estimasi tidak dapat dibatalkan saat pembayaran sedang diperiksa.' :
     cancellationBlocked ? 'Pembatalan hanya sebelum tunai diterima. Kosongkan nominal hanya jika belum menerima tunai.' : '';
   const notice = message && <Notice tone={message.tone}>{message.text}</Notice>;
+  let stage = 0;
+  if (recovery || quote) stage = 2;
+  else if (ticket) stage = ticket.status === 'KELUAR' ? 3 : 1;
 
   return (
     <div className="operator-page operator-exit">
@@ -390,7 +413,9 @@ export default function ExitPage() {
           <h1>{recovery ? 'Periksa pembayaran' : 'Kendaraan keluar'}</h1>
           {!recovery && <p className="operator-intro">Temukan tiket dan verifikasi kendaraan sebelum menerima tunai.</p>}
         </div>
+        <RoleArt scene="departure" className="departure-art" />
       </header>
+      <DepartureSteps current={stage} historical={stage === 3} />
       {recovery ? (
         <section className="operator-sheet operator-single" aria-busy={busy}>
           <p>Cek status tiket sebelum mengulang penyimpanan. Tunai yang sudah diterima <strong>{formatRupiah(pending.body.cash_received)}</strong>.</p>
@@ -466,6 +491,7 @@ export default function ExitPage() {
               ) : (
                 <form className="exit-verification form-stack" onSubmit={verifyPlate} aria-busy={busy} noValidate>
                   <h3>Verifikasi kendaraan</h3>
+                  {notice}
                   {compareEntry && (
                     <label className="entry-time-check">
                       <input type="checkbox" ref={entryCheck} checked={entryConfirmed} disabled={busy}
@@ -482,7 +508,6 @@ export default function ExitPage() {
                       maxLength={32} className="type-code" spellCheck={false} autoComplete="off" autoCapitalize="characters"
                       enterKeyHint="go" disabled={busy} />
                   </Field>
-                  {notice}
                   <Button className="operator-action" type="submit" variant="primary" disabled={busy || (compareEntry && !entryConfirmed)}>
                     {busy ? 'Memeriksa…' : 'Hitung biaya parkir'} <ArrowRight size={18} aria-hidden="true" />
                   </Button>
@@ -500,8 +525,10 @@ export default function ExitPage() {
               </section>
             ) : (
               <section className="operator-ink on-asphalt exit-payment" aria-labelledby="payment-title">
-                <h2 id="payment-title" className="operator-label">Total tagihan</h2>
-                <p className="operator-number">{quote ? formatRupiah(quote.fee) : '—'}</p>
+                <div className="exit-payment-total">
+                  <h2 id="payment-title" className="operator-label">Total tagihan</h2>
+                  <p className="operator-number">{quote ? formatRupiah(quote.fee) : '—'}</p>
+                </div>
                 {quote ? (
                   <>
                     <dl className="payment-facts">

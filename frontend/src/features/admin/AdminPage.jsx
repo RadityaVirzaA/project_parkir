@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { Button, Field, LoadingIndicator, Notice, StatusLabel } from '../../components/ui.jsx';
+import { areaCapacity } from '../../lib/dashboard.js';
 import { formatRupiah, formatVehicleType } from '../../lib/format.js';
 import { normalizePlate } from '../../lib/parking.js';
 import { roles } from '../../lib/roles.js';
@@ -9,10 +10,16 @@ import { adminListPath, editableRow, isActive, resources, vehiclePageSize } from
 import { ActivityLog } from './ActivityLog.jsx';
 import { AdminEditor } from './AdminEditor.jsx';
 import { AdminHistory } from './AdminHistory.jsx';
+import { AdminHeading, AdminMetrics } from './AdminOverview.jsx';
 import './admin.css';
 
 function activeStatus(row) {
   return isActive(row.active) ? <StatusLabel tone="success">Aktif</StatusLabel> : <StatusLabel>Nonaktif</StatusLabel>;
+}
+
+function areaStatus(row) {
+  if (isActive(row.active) && areaCapacity(row)?.available === 0) return <StatusLabel tone="warning">Penuh</StatusLabel>;
+  return activeStatus(row);
 }
 
 const columns = {
@@ -30,7 +37,8 @@ const columns = {
     { heading: 'Nama area', className: 'admin-identity-cell', render: row => row.name },
     { heading: 'Terisi', className: 'numeric', render: row => row.occupied },
     { heading: 'Kapasitas', className: 'numeric', render: row => row.capacity },
-    { heading: 'Status', render: activeStatus }
+    { heading: 'Tersedia', className: 'numeric', render: row => isActive(row.active) ? areaCapacity(row)?.available ?? '—' : '—' },
+    { heading: 'Status', render: areaStatus }
   ],
   vehicles: [
     { heading: 'Nomor plat', className: 'admin-identity-cell type-code', render: row => row.plate },
@@ -43,6 +51,13 @@ const descriptions = {
   rates: 'Atur tarif per jam dan ketersediaan jenis kendaraan.',
   areas: 'Kelola area, kapasitas, dan status penggunaan.',
   vehicles: 'Kelola data kendaraan. Kendaraan dengan riwayat parkir tidak dapat dihapus.'
+};
+
+const emptyHelp = {
+  users: 'Gunakan Tambah akun untuk mendaftarkan pengguna.',
+  rates: 'Tambahkan tarif untuk jenis kendaraan yang dilayani.',
+  areas: 'Tambahkan area dan kapasitas agar petugas dapat menerbitkan tiket.',
+  vehicles: 'Data kendaraan akan tercatat saat petugas menerbitkan tiket masuk.'
 };
 
 function useAdminList(api, path, attempt) {
@@ -66,7 +81,7 @@ function RecordTable({ section, rows, user, onEdit, onDelete }) {
   const resource = resources[section];
   return (
     <div className="table-scroll admin-register" role="region" aria-label={`Daftar ${resource.noun}`} tabIndex={0}>
-      <table className="data-table admin-table" role="table">
+      <table className="data-table admin-table" data-resource={section} role="table">
         <caption className="sr-only">Daftar {resource.noun}</caption>
         <thead role="rowgroup">
           <tr role="row">
@@ -199,15 +214,12 @@ function Register({ section, api, user }) {
 
   return (
     <section className="admin-page" aria-labelledby="admin-page-title">
-      <header className="admin-heading">
-        <div>
-          <h1 id="admin-page-title" ref={heading} tabIndex={-1}>{resource.title}</h1>
-          <p className="admin-description">{descriptions[section]}</p>
-        </div>
+      <AdminHeading id="admin-page-title" headingRef={heading} title={resource.title} description={descriptions[section]}>
         <Button className="admin-button-icon" variant="primary" onClick={event => open('create', null, event.currentTarget)}>
           <Plus size={18} aria-hidden="true" /> Tambah {resource.noun}
         </Button>
-      </header>
+      </AdminHeading>
+      {data && !data.error && <AdminMetrics section={section} rows={rows} />}
       {vehicleSection && (
         <form className="admin-search" onSubmit={findPlate} noValidate>
           <Field label="Nomor plat" hint="Pencarian memakai kecocokan persis." error={searchError}>
@@ -236,7 +248,10 @@ function Register({ section, api, user }) {
         </div>
       )}
       {data && !data.error && rows.length === 0 && (
-        <p className="admin-empty">{criteria.plate ? `Kendaraan dengan plat ${criteria.plate} tidak ditemukan.` : `Belum ada ${resource.noun} pada daftar ini.`}</p>
+        <div className="admin-empty">
+          <strong>{criteria.plate ? `Kendaraan dengan plat ${criteria.plate} tidak ditemukan.` : `Belum ada ${resource.noun} pada daftar ini.`}</strong>
+          <p>{criteria.plate ? 'Periksa plat atau tampilkan semua kendaraan.' : emptyHelp[section]}</p>
+        </div>
       )}
       {rows.length > 0 && (
         <RecordTable section={section} rows={rows} user={user}

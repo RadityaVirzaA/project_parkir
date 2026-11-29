@@ -22,7 +22,7 @@ async function waitFor(check, description) {
 const edge = process.env.RUANG_EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const images = process.env.RUANG_REVIEW_IMAGES;
 const profile = await mkdtemp(join(tmpdir(), 'ruang-a11y-'));
-const fixture = await startFixture();
+const fixture = await startFixture({ areaNames: ['Area A', 'Area B', 'Area C'], includeAreaBRevenue: true });
 let server;
 let browser;
 let socket;
@@ -39,7 +39,7 @@ try {
     if (launchError) throw launchError;
     if (browser.exitCode !== null) throw new Error('Browser stopped before DevTools was ready');
     try { return await readFile(join(profile, 'DevToolsActivePort'), 'utf8'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    catch (error) { if (error.code !== 'ENOENT' && error.code !== 'EBUSY') throw error; }
   }, 'browser DevTools');
   const tabs = await (await fetch('http://127.0.0.1:' + portFile.trim().split(/\r?\n/)[0] + '/json/list')).json();
   socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl);
@@ -109,6 +109,14 @@ try {
     await viewport(390, 844);
     await evaluate('scrollTo(0,0); undefined');
     await shot(name + '-hp');
+    await viewport(320, 700);
+    await evaluate('scrollTo(0,0); undefined');
+    await shot(name + '-sempit');
+    await viewport(390, 844);
+  }
+  function stage(label) {
+    return waitFor(() => evaluate(`[...document.querySelectorAll('.departure-steps [aria-current="step"]')]
+      .map(step => step.textContent.trim()).join() === ${JSON.stringify(label)}`), 'departure step ' + label);
   }
   async function invalid(selector, message) {
     await waitFor(() => evaluate(`(() => {
@@ -147,7 +155,19 @@ try {
 
   await login('petugas_masuk', 'Kendaraan masuk');
   await waitFor(() => evaluate('!document.querySelector(".operator-entry-form button[type=submit]").disabled'), 'entry options');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.capacity-summary dd')].map(cell => cell.textContent)`),
+    ['3', '41', '2', '39']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.capacity-list li > strong')].map(name => name.textContent)`),
+    ['Area A', 'Area B', 'Area C']);
+  assert.equal(await evaluate('document.querySelectorAll(".capacity-list meter").length'), 3);
+  assert.equal(await evaluate('document.querySelector(".capacity-list li:last-child .status-label").textContent'), 'Penuh');
   await responsive('masuk');
+  await evaluate('document.querySelector(".capacity-panel").scrollIntoView({block:"start"}); undefined');
+  await shot('masuk-kapasitas-hp');
+  await viewport(1440, 900);
+  await evaluate('document.querySelector(".capacity-panel").scrollIntoView({block:"start"}); undefined');
+  await shot('masuk-kapasitas-desktop');
+  await viewport(390, 844);
   const entrySubmit = '.operator-entry-form button[type=submit]';
   const plate = '.operator-entry-form input';
   const type = '.operator-entry-form select:first-of-type';
@@ -163,6 +183,7 @@ try {
   await logout();
 
   await login('petugas_keluar', 'Kendaraan keluar');
+  await stage('Cari tiket');
   await responsive('keluar');
   const lookup = '.exit-search input';
   await activate('.exit-search button[type=submit]');
@@ -176,15 +197,22 @@ try {
   await fill(lookup, testTickets.active);
   await key('Enter', 13);
   await present('.exit-verification');
+  await stage('Verifikasi');
   const verification = '.exit-verification input:not([type=checkbox])';
   await fill(verification, 'B9999QA');
   await key('Enter', 13);
   await invalid(verification, 'Plat tidak cocok');
   await shot('keluar-verifikasi-hp');
+  await viewport(1440, 900);
+  await evaluate('scrollTo(0,0); undefined');
+  await shot('keluar-verifikasi-desktop');
+  await viewport(390, 844);
   await logout();
 
   await login('admin', 'Akun pengguna');
   await present('.admin-text-action');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.admin-metrics dt')].map(item => item.textContent)`),
+    ['Total akun', 'Aktif', 'Nonaktif']);
   await responsive('admin');
   assert.ok(await evaluate(`[...document.querySelectorAll('.admin-text-action')].every(button => {
     const label = document.createRange();
@@ -196,6 +224,14 @@ try {
   await present('dialog[open]');
   await key('Escape', 27);
   await focused(deleteAction);
+  await activate('.admin-menu-toggle');
+  const areaLink = '.admin-sidebar-nav a[href="/admin/area"]';
+  await activate(areaLink);
+  await heading('Area parkir');
+  await present('.admin-metrics');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.admin-metrics dd')].map(item => item.textContent)`),
+    ['3', '41', '2', '39']);
+  await responsive('admin-area');
   await activate('.admin-menu-toggle');
   const historyLink = '.admin-sidebar-nav a[href="/admin/riwayat"]';
   await focus(historyLink);
@@ -219,7 +255,51 @@ try {
   await present('.revenue-error button');
   await activate('.revenue-error button');
   await focused('.revenue-transactions h2');
+  await present('.revenue-chart-row');
+  await present('.revenue-area-row');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.revenue-area-row dt')].map(area => area.textContent)`),
+    ['Area A', 'Area B']);
+  assert.equal(await evaluate('document.querySelector(".revenue-average").textContent'), 'Rp4.000');
   await responsive('owner');
+  async function reportPanelsShareRow() {
+    return evaluate(`(() => {
+      const summary = document.querySelector('.revenue-summary').getBoundingClientRect();
+      const chart = document.querySelector('.revenue-distribution').getBoundingClientRect();
+      return Math.abs(summary.top - chart.top) < 1 && chart.left >= summary.right;
+    })()`);
+  }
+  assert.equal(await reportPanelsShareRow(), false, 'report panels stack on phones');
+  await evaluate('document.querySelector(".revenue-areas").scrollIntoView({block:"start"}); undefined');
+  await shot('owner-rinci-hp');
+  await viewport(1440, 900);
+  assert.equal(await reportPanelsShareRow(), true, 'report panels align side by side on desktop');
+  await evaluate('document.querySelector(".revenue-transactions").scrollIntoView({block:"start"}); undefined');
+  await shot('owner-rinci-desktop');
+  await logout();
+
+  await login('petugas_keluar', 'Kendaraan keluar');
+  await fill(lookup, testTickets.active);
+  await key('Enter', 13);
+  await present('.exit-verification');
+  await stage('Verifikasi');
+  await fill(verification, 'B1234DM');
+  await key('Enter', 13);
+  await present('.exit-tender');
+  await stage('Pembayaran');
+  await fill('.exit-tender input', '2000');
+  assert.ok(await evaluate('document.querySelector(".exit-tender button[type=submit]").disabled'));
+  await viewport(1440, 900);
+  await evaluate('scrollTo(0,0); undefined');
+  await shot('keluar-pembayaran-desktop');
+  await viewport(390, 844);
+  await evaluate('document.querySelector(".exit-payment").scrollIntoView({block:"start"}); undefined');
+  await shot('keluar-pembayaran-kurang-hp');
+  await fill('.exit-tender input', '6000');
+  await shot('keluar-pembayaran-siap-hp');
+  await activate('.exit-tender button[type=submit]');
+  await heading('Pembayaran tersimpan');
+  await stage('Cetak struk');
+  await responsive('keluar-struk');
   console.log('Keyboard, focus, validation, retry, and responsive layout passed for all five interfaces.');
 } finally {
   socket?.close();
