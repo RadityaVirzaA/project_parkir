@@ -1,6 +1,9 @@
 node_modules/
 coverage/
 *.log
+*.log.*
+*.private
+*.private.*
 
 .env
 .env.*
@@ -15,6 +18,7 @@ credentials.*
 *.key
 *.p12
 *.pfx
+*.exe
 
 .backups/
 data/

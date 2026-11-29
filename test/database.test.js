@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import mysql from 'mysql2/promise';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db.js';
+import { tokenHash } from '../src/core.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -83,6 +84,20 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       api(status, 'POST', '/parkir/masuk', entry, { plate, vehicle_type:'motor', area_id }, key);
     const park = (method, path, body, key, status = 200) =>
       api(status, method, '/parkir' + path, exit, body, key);
+
+    await t.test('Sesi kedaluwarsa dan pembatasan peran berlaku pada ID yang valid', async () => {
+      const expiredUser = await createUser('pengguna-kedaluwarsa', 'owner');
+      const expired = await login(expiredUser.username);
+      const [[session]] = await db.execute('SELECT token_hash FROM sessions WHERE user_id=?',[expiredUser.id]);
+      assert.equal(session.token_hash,tokenHash(expired));
+      await db.execute('UPDATE sessions SET expires_at=UTC_TIMESTAMP(3)-INTERVAL 1 SECOND WHERE token_hash=?',[session.token_hash]);
+      await api(401,'GET','/auth/me',expired);
+      await api(403,'PATCH','/admin/users/'+adminUser.id,entry,{active:false});
+      await api(403,'DELETE','/admin/area/'+areaA,owner);
+      await api(403,'POST','/parkir/1/estimasi-keluar',entry,{plate:'B1234AA'});
+      await api(400,'PATCH','/admin/users/'+adminUser.id,adminToken,{active:false});
+      assert.equal((await api(200,'GET','/auth/me',adminToken)).id,adminUser.id);
+    });
 
     await t.test('Admin menghapus User, Tarif, dan Area tanpa referensi dengan audit atomik', async () => {
       const user = await createUser('hapus-user', 'owner');
@@ -404,6 +419,28 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       assert.deepEqual(await api(200, 'GET', '/admin/log', adminToken), snapshots[0]);
       assert.deepEqual((await db.execute('SELECT * FROM parking_requests WHERE user_id=?', [requestUser.id]))[0], snapshots[1][0]);
       assert.deepEqual(await park('GET', historyPath + '/struk'), completed);
+    });
+    await t.test('Okupansi, kode aktif dan total Owner cocok dengan data SQL', async () => {
+      const [occupancy] = await db.query(`
+        SELECT a.id FROM parking_areas a LEFT JOIN parking_transactions p ON p.area_id=a.id AND p.status='MASUK'
+        GROUP BY a.id,a.occupied HAVING a.occupied<>COUNT(p.id)`);
+      assert.deepEqual(occupancy,[]);
+      const [duplicates] = await db.query(`
+        SELECT active_ticket_code FROM parking_transactions WHERE active_ticket_code IS NOT NULL
+        GROUP BY active_ticket_code HAVING COUNT(*)>1`);
+      assert.deepEqual(duplicates,[]);
+      const [cashMismatches] = await db.query(`
+        SELECT id FROM parking_transactions WHERE status='KELUAR' AND cash_received<>fee+change_due`);
+      assert.deepEqual(cashMismatches,[]);
+      const [[sql]] = await db.query(`
+        SELECT COUNT(*) AS count,CAST(COALESCE(SUM(fee),0) AS CHAR) AS total FROM parking_transactions
+        WHERE status='KELUAR'`);
+      const first = await api(200,'GET','/laporan/pendapatan?mulai=2000-01-01&akhir=9999-12-30&page=1&limit=1',owner);
+      const second = await api(200,'GET','/laporan/pendapatan?mulai=2000-01-01&akhir=9999-12-30&page=2&limit=1',owner);
+      assert.equal(first.count,Number(sql.count));
+      assert.equal(first.total_revenue,sql.total);
+      assert.equal(second.total_revenue,sql.total);
+      assert.notEqual(first.transactions[0].id,second.transactions[0].id);
     });
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));

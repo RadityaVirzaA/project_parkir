@@ -60,14 +60,21 @@ test('sesi tidak ditemukan ditolak',async () => {
 });
 test('login sukses menyimpan hash token dan logout menghapus sesi',async () => {
   const hash = await hashPassword('password-pengujian');
+  const user = {id:1,username:'admin',role:'admin',active:1,password_hash:hash};
   let saved;
   const pool = {execute:async (sql,params) => {
-    if (sql.startsWith('SELECT * FROM users')) return [[{id:1,username:'admin',role:'admin',active:1,password_hash:hash}]];
-    if (sql.startsWith('INSERT INTO sessions')) { saved=params[0]; return [{}]; }
+    if (sql.startsWith('SELECT id,username')) return [[user]];
     if (sql.startsWith('SELECT u.id')) return [saved === params[0] ? [{id:1,username:'admin',role:'admin'}] : []];
     if (sql.startsWith('DELETE FROM sessions')) {saved=null; return [{}];}
     throw new Error('Unexpected SQL');
-  }};
+  }, getConnection:async () => ({
+    beginTransaction:async () => {}, commit:async () => {}, rollback:async () => {}, release:() => {},
+    execute:async (sql,params) => {
+      if (sql.endsWith('FOR UPDATE')) return [[user]];
+      if (sql.startsWith('INSERT INTO sessions')) { saved=params[0]; return [{}]; }
+      throw new Error('Unexpected transaction SQL');
+    }
+  })};
   await withApi(pool,async request => {
     const login = await request('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:'password-pengujian'})});
     assert.equal(login.status,200);
@@ -79,6 +86,81 @@ test('login sukses menyimpan hash token dan logout menghapus sesi',async () => {
     assert.equal((await request('/api/auth/logout',{method:'POST',headers})).status,204);
     assert.equal((await request('/api/auth/me',{headers})).status,401);
   });
+});
+test('perubahan kredensial saat login membatalkan penyimpanan sesi',async () => {
+  const user = {id:1,username:'admin',role:'admin',active:1,password_hash:await hashPassword('password-lama')};
+  const changed = {...user,password_hash:await hashPassword('password-baru')};
+  const statements = [];
+  const pool = {
+    execute:async () => [[user]],
+    getConnection:async () => ({
+      beginTransaction:async () => {}, commit:async () => statements.push('commit'),
+      rollback:async () => statements.push('rollback'), release:() => statements.push('release'),
+      execute:async sql => {
+        assert.match(sql,/FOR UPDATE$/);
+        return [[changed]];
+      }
+    })
+  };
+  await withApi(pool,async request => {
+    const response = await request('/api/auth/login',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:user.username,password:'password-lama'})
+    });
+    assert.equal(response.status,401);
+    assert.equal((await response.json()).error.code,'LOGIN_FAILED');
+    assert.deepEqual(statements,['rollback','release']);
+  });
+});
+test('percobaan login gagal dibatasi sebelum query atau verifikasi berikutnya',async () => {
+  let reads = 0;
+  await withApi({execute:async () => { reads++; return [[]]; }},async request => {
+    const submit = () => request('/api/auth/login',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:'audit',password:'nilai-pengujian'})
+    });
+    for (let i = 0; i < 10; i++) assert.equal((await submit()).status,401);
+    const blocked = await submit();
+    assert.equal(blocked.status,429);
+    assert.ok(Number(blocked.headers.get('Retry-After')) > 0);
+    assert.equal((await blocked.json()).error.code,'LOGIN_THROTTLED');
+    assert.equal(reads,10);
+  });
+});
+test('health tanpa Origin tetap tersedia dan gangguan DB menghasilkan pesan terkontrol',async () => {
+  let ready = true;
+  await withApi({query:async () => { if (!ready) throw new Error('audit internal detail'); }},async request => {
+    const healthy = await request('/api/health');
+    assert.equal(healthy.status,200);
+    assert.deepEqual(await healthy.json(),{data:{status:'ok'}});
+    assert.equal(healthy.headers.get('Access-Control-Allow-Origin'),null);
+    assert.equal(healthy.headers.get('Vary'),'Origin');
+    ready = false;
+    const degraded = await request('/api/health');
+    assert.equal(degraded.status,503);
+    assert.deepEqual(await degraded.json(),{error:{code:'DATABASE_UNAVAILABLE',message:'Basis data belum tersedia'}});
+    ready = true;
+    assert.equal((await request('/api/health')).status,200);
+  });
+});
+test('CORS memberi izin hanya pada origin yang dikonfigurasi',async () => {
+  const saved = process.env.FRONTEND_ORIGIN;
+  const allowed = 'http://127.0.0.1:5173';
+  process.env.FRONTEND_ORIGIN = allowed;
+  try {
+    await withApi({},async request => {
+      for (const origin of [allowed,'http://localhost:4173']) {
+        const response = await request('/api/health',{method:'OPTIONS',headers:{Origin:origin}});
+        assert.equal(response.status,204);
+        assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin === allowed ? allowed : null);
+        assert.equal(response.headers.get('Access-Control-Allow-Credentials'),null);
+        assert.equal(response.headers.get('Vary'),'Origin');
+      }
+    });
+  } finally {
+    if (saved === undefined) delete process.env.FRONTEND_ORIGIN;
+    else process.env.FRONTEND_ORIGIN = saved;
+  }
 });
 test('login salah atau nonaktif ditolak',async () => {
   const hash = await hashPassword('password-pengujian');
@@ -110,11 +192,14 @@ test('gagal menyimpan log membatalkan pembuatan area',async()=>{
   const calls=[];
   const c={beginTransaction:async()=>{},commit:async()=>calls.push('commit'),rollback:async()=>calls.push('rollback'),release:()=>{},execute:async sql=>{
     if(sql.startsWith('INSERT INTO parking_areas')) {calls.push('insert');return [{insertId:7}];}
+    if(sql.startsWith('UPDATE parking_areas SET ticket_prefix')) {calls.push('prefix');return [{affectedRows:1}];}
+    assert.match(sql, /^INSERT INTO activity_logs/);
+    calls.push('audit');
     throw new Error('log failure');
   }};
   await withApi({execute:async()=>[[{id:1,role:'admin'}]],getConnection:async()=>c},async request=>{
     const response=await request('/api/admin/area',{method:'POST',headers:{...bearer,'Content-Type':'application/json'},body:JSON.stringify({name:'A',capacity:5})});
     assert.equal(response.status,500);
-    assert.deepEqual(calls,['insert','rollback']);
+    assert.deepEqual(calls,['insert','prefix','audit','rollback']);
   });
 });
