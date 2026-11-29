@@ -132,7 +132,7 @@
 
   .admin-table tbody tr {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(6rem, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(7rem, 1fr);
     align-items: center;
     gap: 0.25rem 0.75rem;
     padding: 0.5rem 0.75rem 0.75rem;
@@ -153,8 +153,8 @@
   .admin-table tbody .numeric { text-align: start; }
   .admin-table tbody .admin-identity-cell { grid-column: 1 / span 2; }
   .admin-table tbody .admin-action-cell { grid-area: 1 / 3; width: auto; }
-  .admin-row-actions { justify-content: flex-end; gap: 0.25rem; }
-  .admin-text-action { padding-inline: 0.25rem; }
+  .admin-row-actions { flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; }
+  .admin-text-action { padding-inline: 0.25rem; white-space: nowrap; }
   .admin-action-cell > .text-meta { display: block; text-align: end; }
 
   .admin-mobile-label {

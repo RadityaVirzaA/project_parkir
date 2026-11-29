@@ -90,6 +90,10 @@ h2 {
   outline-offset: 3px;
 }
 
+:where(h1, h2, main)[tabindex="-1"] {
+  scroll-margin-block: var(--space-4);
+}
+
 .on-asphalt {
   --focus: var(--lime);
   color: var(--concrete);

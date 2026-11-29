@@ -14,7 +14,7 @@ export function Field({ id, label, hint, error, children, action, actionPlacemen
   const controlId = id ?? children.props.id ?? generatedId;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
-  const description = [children.props['aria-describedby'], hintId, errorId].filter(Boolean).join(' ');
+  const description = [errorId, children.props['aria-describedby'], hintId].filter(Boolean).join(' ');
   const control = cloneElement(children, {
     id: controlId,
     className: `field-control ${children.props.className ?? ''}`,

@@ -126,7 +126,8 @@ export default function LoginPage() {
                   variant="icon"
                   className="auth-toggle"
                   aria-controls="password"
-                  aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  aria-label="Tampilkan kata sandi"
+                  aria-pressed={visible}
                   onClick={() => setVisible(value => !value)}
                   disabled={pending}
                 >
@@ -139,6 +140,8 @@ export default function LoginPage() {
                 name="password"
                 type={visible ? 'text' : 'password'}
                 autoComplete="current-password"
+                autoCapitalize="none"
+                spellCheck={false}
                 maxLength={128}
                 value={password}
                 onChange={event => updateField('password', setPassword, event.target.value)}
