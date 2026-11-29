@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { Button, Field, LoadingIndicator, Notice } from '../../components/ui.jsx';
 import { formatDate, formatDateTime, formatRupiah, formatVehicleType } from '../../lib/format.js';
@@ -140,7 +140,8 @@ export default function OwnerPage() {
   const startInput = useRef(null);
   const endInput = useRef(null);
   const tableHeading = useRef(null);
-  const paginating = useRef(false);
+  const retryButton = useRef(null);
+  const pendingFocus = useRef(null);
   const tableTitle = useId();
 
   useEffect(() => {
@@ -171,18 +172,25 @@ export default function OwnerPage() {
   }, [api, chartSource]);
 
   useEffect(() => {
-    if (status.kind === 'loaded' && paginating.current) {
-      paginating.current = false;
-      tableHeading.current?.focus();
+    if (status.kind === 'loading' || !pendingFocus.current) return;
+    const { activeElement, body } = document;
+    if (activeElement === body || activeElement === pendingFocus.current) {
+      (status.kind === 'loaded' ? tableHeading : retryButton).current?.focus();
     }
+    pendingFocus.current = null;
   }, [status.kind]);
+
+  useLayoutEffect(() => {
+    if (fieldError) (fieldError.field === 'mulai' ? startInput : endInput).current?.focus();
+  }, [fieldError]);
 
   function updateDate(field, value) {
     setDates(current => ({ ...current, [field]: value }));
     if (fieldError) setFieldError(null);
   }
 
-  function display(next) {
+  function display(next, moveFocus = false) {
+    pendingFocus.current = moveFocus ? document.activeElement : null;
     setStatus({ kind: 'loading' });
     setQuery(next);
   }
@@ -191,13 +199,9 @@ export default function OwnerPage() {
     event.preventDefault();
     const invalid = validateReportRange(dates);
     setFieldError(invalid);
-    if (invalid) {
-      (invalid.field === 'mulai' ? startInput : endInput).current?.focus();
-      return;
-    }
+    if (invalid) return;
     setChartSource(null);
     setDaily(null);
-    paginating.current = false;
     display({ ...dates, page: 1 });
   }
 
@@ -222,13 +226,10 @@ export default function OwnerPage() {
         {status.kind === 'loading' && <Notice className="inline-status"><LoadingIndicator /> Memuat rekap pendapatan…</Notice>}
         {status.kind === 'failed' && <div className="revenue-error">
           <Notice tone="error">{status.message}</Notice>
-          <Button onClick={() => display({ ...query })}>Coba lagi</Button>
+          <Button ref={retryButton} onClick={() => display({ ...query }, true)}>Coba lagi</Button>
         </div>}
         {status.kind === 'loaded' && <RevenueReport report={status.report} daily={daily?.source === chartSource ? daily : null} tableTitle={tableTitle}
-          tableHeading={tableHeading} onPage={page => {
-            paginating.current = true;
-            display({ ...query, page });
-          }} />}
+          tableHeading={tableHeading} onPage={page => display({ ...query, page }, true)} />}
       </div>
     </div>
   );

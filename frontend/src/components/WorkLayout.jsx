@@ -74,6 +74,7 @@ export function WorkLayout({ children }) {
 
   useEffect(() => {
     content.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [pathname]);
 
   if (user.role === 'admin') {

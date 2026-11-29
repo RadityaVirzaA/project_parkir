@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Printer, RotateCw } from 'lucide-react';
 import TicketHistory from '../../components/TicketHistory.jsx';
 import TicketPaper from '../../components/TicketPaper.jsx';
@@ -75,11 +75,14 @@ export default function EntrancePage() {
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
-  const [plateError, setPlateError] = useState('');
+  const [entryErrors, setEntryErrors] = useState({});
+  const [lookupError, setLookupError] = useState('');
   const [pending, setPending] = useState(() => readPending('masuk', user.id));
   const [result, setResult] = useState(null);
   const plateInput = useRef(null);
   const lookupInput = useRef(null);
+  const entryForm = useRef(null);
+  const focusEntryError = useRef(false);
   const resultTitle = useRef(null);
   const saving = useRef(false);
 
@@ -104,6 +107,17 @@ export default function EntrancePage() {
     if (result) resultTitle.current?.focus();
   }, [result]);
 
+  useLayoutEffect(() => {
+    if (focusEntryError.current) {
+      entryForm.current?.querySelector('[aria-invalid="true"]')?.focus();
+      focusEntryError.current = false;
+    }
+  }, [entryErrors]);
+
+  function clearEntryError(field) {
+    setEntryErrors(current => current[field] ? { ...current, [field]: '' } : current);
+  }
+
   function refreshMaster() {
     setMaster(emptyMaster);
     setReload(value => value + 1);
@@ -112,7 +126,8 @@ export default function EntrancePage() {
   function beginNext() {
     setResult(null);
     setMessage(null);
-    setPlateError('');
+    setEntryErrors({});
+    setLookupError('');
     setPlate('');
     setType('');
     setArea('');
@@ -152,11 +167,15 @@ export default function EntrancePage() {
 
   function submitEntry(event) {
     event.preventDefault();
-    if (busy || saving.current || pending || master.status !== 'ready') return;
+    if (busy || saving.current || pending || !entryReady) return;
     const normalized = normalizePlate(plate);
-    if (!normalized) {
-      setPlateError('Nomor plat harus berisi 3–12 huruf A–Z atau angka.');
-      plateInput.current?.focus();
+    const errors = {};
+    if (!normalized) errors.plate = 'Nomor plat harus berisi 3–12 huruf A–Z atau angka.';
+    if (!type) errors.type = 'Pilih jenis kendaraan.';
+    if (!area) errors.area = 'Pilih area parkir yang tersedia.';
+    focusEntryError.current = Object.keys(errors).length > 0;
+    setEntryErrors(errors);
+    if (focusEntryError.current) {
       return;
     }
     void saveEntry({ key: crypto.randomUUID(), body: { plate: normalized, vehicle_type: type, area_id: Number(area) } });
@@ -168,8 +187,8 @@ export default function EntrancePage() {
     const code = ticketCode(lookup);
     const number = ticketNumber(lookup);
     if (!code && !number) {
-      setMessage({ tone: 'error', text: 'Masukkan kode tiket seperti A-01 atau nomor lengkap tiket lama.' });
-      lookupInput.current?.focus();
+      setLookupError('Masukkan kode tiket seperti A-01 atau nomor lengkap tiket lama.');
+      requestAnimationFrame(() => lookupInput.current?.focus());
       return;
     }
     setMessage(null);
@@ -226,7 +245,8 @@ export default function EntrancePage() {
         {!pending && <Button className="operator-action" disabled={busy} onClick={() => {
           setMode(mode === 'entry' ? 'reprint' : 'entry');
           setMessage(null);
-          setPlateError('');
+          setEntryErrors({});
+          setLookupError('');
           setHistory(null);
           requestAnimationFrame(() => (mode === 'entry' ? lookupInput : plateInput).current?.focus());
         }}>
@@ -247,9 +267,10 @@ export default function EntrancePage() {
       ) : mode === 'reprint' ? (
         <>
           <form className="operator-sheet operator-single form-stack" onSubmit={submitLookup} aria-busy={busy} noValidate>
-            <Field label="Kode atau nomor tiket" hint="Gunakan kode seperti A-01 atau nomor lengkap tiket lama.">
+            <Field label="Kode atau nomor tiket" hint="Gunakan kode seperti A-01 atau nomor lengkap tiket lama." error={lookupError}>
               <input required value={lookup} onChange={event => {
                 setLookup(event.target.value);
+                setLookupError('');
                 setHistory(null);
                 setMessage(null);
               }} ref={lookupInput} maxLength={48} spellCheck={false} autoComplete="off" className="type-code" disabled={busy} />
@@ -262,24 +283,30 @@ export default function EntrancePage() {
         </>
       ) : (
         <div className="operator-columns">
-          <form className="operator-sheet operator-entry-form form-stack" onSubmit={submitEntry} aria-busy={busy}>
-            <Field label="Nomor plat" error={plateError} hint="Gunakan 3–12 huruf atau angka. Spasi diabaikan.">
+          <form ref={entryForm} className="operator-sheet operator-entry-form form-stack" onSubmit={submitEntry} aria-busy={busy} noValidate>
+            <Field label="Nomor plat" error={entryErrors.plate} hint="Gunakan 3–12 huruf atau angka. Spasi diabaikan.">
               <input required value={plate} onChange={event => {
                 setPlate(event.target.value);
-                setPlateError('');
+                clearEntryError('plate');
               }} ref={plateInput}
                 maxLength={32} spellCheck={false} autoComplete="off" autoCapitalize="characters"
                 enterKeyHint="next" placeholder="B 1234 CD" className="type-code operator-plate-input" disabled={busy} />
             </Field>
             <div className="operator-fields">
-              <Field label="Jenis kendaraan">
-                <select required value={type} onChange={event => setType(event.target.value)} disabled={busy || !entryReady}>
+              <Field label="Jenis kendaraan" error={entryErrors.type}>
+                <select required value={type} onChange={event => {
+                  setType(event.target.value);
+                  clearEntryError('type');
+                }} disabled={busy || !entryReady}>
                   <option value="">Pilih jenis</option>
                   {master.types.map(item => <option key={item.vehicle_type} value={item.vehicle_type}>{formatVehicleType(item.vehicle_type)}</option>)}
                 </select>
               </Field>
-              <Field label="Area parkir">
-                <select required value={area} onChange={event => setArea(event.target.value)} disabled={busy || !entryReady}>
+              <Field label="Area parkir" error={entryErrors.area}>
+                <select required value={area} onChange={event => {
+                  setArea(event.target.value);
+                  clearEntryError('area');
+                }} disabled={busy || !entryReady}>
                   <option value="">Pilih area</option>
                   {master.areas.map(item => (
                     <option key={item.id} value={item.id} disabled={item.available <= 0}>

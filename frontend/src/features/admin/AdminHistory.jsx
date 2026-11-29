@@ -59,7 +59,8 @@ export function AdminHistory({ api }) {
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const resultRef = useRef(null);
-  const focusResults = useRef(false);
+  const retryRef = useRef(null);
+  const pendingFocus = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,14 +76,16 @@ export function AdminHistory({ api }) {
   }, [api, query]);
 
   useEffect(() => {
-    if (result.kind === 'ready' && focusResults.current) {
-      resultRef.current?.focus({ preventScroll: true });
-      focusResults.current = false;
+    if (result.kind === 'loading' || !pendingFocus.current) return;
+    const { activeElement, body } = document;
+    if (activeElement === body || activeElement === pendingFocus.current) {
+      (result.kind === 'ready' ? resultRef : retryRef).current?.focus();
     }
+    pendingFocus.current = null;
   }, [result.kind]);
 
   function load(next) {
-    focusResults.current = true;
+    pendingFocus.current = document.activeElement;
     setResult({ kind: 'loading' });
     setQuery(next);
   }
@@ -92,7 +95,7 @@ export function AdminHistory({ api }) {
     const value = adminHistoryFilter(mode, input);
     if (input.trim() && !value) {
       setError(mode === 'code' ? 'Masukkan kode tiket seperti A-01.' : 'Masukkan 3–12 huruf atau angka untuk nomor plat.');
-      inputRef.current?.focus();
+      requestAnimationFrame(() => inputRef.current?.focus());
       return;
     }
     setError('');
@@ -139,7 +142,7 @@ export function AdminHistory({ api }) {
       {result.kind === 'failed' && (
         <div className="form-stack admin-list-actions">
           <Notice tone="error">Riwayat transaksi gagal dimuat.</Notice>
-          <Button onClick={() => load({ ...query })}>Coba lagi</Button>
+          <Button ref={retryRef} onClick={() => load({ ...query })}>Coba lagi</Button>
         </div>
       )}
       {report && (

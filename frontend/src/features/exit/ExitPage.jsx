@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CircleCheck, Printer, Search } from 'lucide-react';
 import TicketHistory from '../../components/TicketHistory.jsx';
 import TicketPaper from '../../components/TicketPaper.jsx';
@@ -54,11 +54,14 @@ export default function ExitPage() {
   const [operationInProgress, setBusy] = useState(false);
   const busy = Boolean(operationInProgress);
   const [message, setMessage] = useState(null);
+  const [lookupError, setLookupError] = useState(null);
+  const [plateError, setPlateError] = useState(null);
   const lookupInput = useRef(null);
   const entryCheck = useRef(null);
   const plateInput = useRef(null);
   const cashInput = useRef(null);
   const resultTitle = useRef(null);
+  const invalidControl = useRef(null);
   const paymentInFlight = useRef(false);
   const minimumCash = reviewingQuote ? pending.body.cash_received : 0;
   const tender = quote ? paymentTender(cash, quote.fee, minimumCash) : null;
@@ -68,12 +71,31 @@ export default function ExitPage() {
     if (receipt) resultTitle.current?.focus();
   }, [receipt]);
 
+  useLayoutEffect(() => {
+    if (!busy && invalidControl.current) {
+      invalidControl.current.current?.focus();
+      invalidControl.current = null;
+    }
+  }, [busy, entryConfirmed, lookupError, message, plateError]);
+
   function showMessage(text, tone = 'error') {
     setMessage({ text, tone });
   }
 
   function showError(error) {
     showMessage(parkingMessages[error.code] || error.message || 'Permintaan gagal. Coba lagi.');
+  }
+
+  function rejectLookup(text) {
+    setMessage(null);
+    invalidControl.current = lookupInput;
+    setLookupError({ text });
+  }
+
+  function rejectPlate(text) {
+    setMessage(null);
+    invalidControl.current = plateInput;
+    setPlateError({ text });
   }
 
   function clearPayment() {
@@ -111,6 +133,8 @@ export default function ExitPage() {
     setPlate('');
     setCash('');
     setMessage(null);
+    setLookupError(null);
+    setPlateError(null);
     requestAnimationFrame(() => lookupInput.current?.focus());
   }
 
@@ -129,6 +153,7 @@ export default function ExitPage() {
     setLookup('');
     setHistory(null);
     setMessage(null);
+    setLookupError(null);
     requestAnimationFrame(() => lookupInput.current?.focus());
   }
 
@@ -136,10 +161,10 @@ export default function ExitPage() {
     if (busy) return;
     const code = ticketCode(lookup);
     if (!code) {
-      showMessage('Masukkan kode tiket seperti A-01 untuk membuka riwayat.');
-      lookupInput.current?.focus();
+      rejectLookup('Masukkan kode tiket seperti A-01 untuk membuka riwayat.');
       return;
     }
+    setLookupError(null);
     setMessage(null);
     setHistory(previous => ({ code, revision: (previous?.revision ?? 0) + 1 }));
   }
@@ -153,11 +178,11 @@ export default function ExitPage() {
     const queryPlate = plateMode ? normalizePlate(lookup) : '';
     setHistory(null);
     if (!code && !number && !queryPlate) {
-      showMessage(plateMode ? 'Nomor plat harus berisi 3–12 huruf A–Z atau angka.' :
+      rejectLookup(plateMode ? 'Nomor plat harus berisi 3–12 huruf A–Z atau angka.' :
         'Masukkan kode tiket seperti A-01 atau nomor lengkap tiket lama.');
-      lookupInput.current?.focus();
       return;
     }
+    setLookupError(null);
     setBusy(true);
     setMessage(null);
     try {
@@ -178,15 +203,15 @@ export default function ExitPage() {
     if (busy) return;
     const check = exitVerification(ticket, normalizePlate(plate), { compareEntry, entryConfirmed });
     if (!check) {
+      invalidControl.current = entryCheck;
       showMessage('Cocokkan waktu masuk dengan tiket cetak sebelum menghitung biaya parkir.');
-      entryCheck.current?.focus();
       return;
     }
     if (!check.plate) {
-      showMessage('Nomor plat harus berisi 3–12 huruf A–Z atau angka.');
-      plateInput.current?.focus();
+      rejectPlate('Nomor plat harus berisi 3–12 huruf A–Z atau angka.');
       return;
     }
+    setPlateError(null);
     setBusy(true);
     setMessage(null);
     try {
@@ -201,12 +226,13 @@ export default function ExitPage() {
     } catch (error) {
       if (error.code === 'ALREADY_EXITED') {
         await showClosedTicket(ticket);
+      } else if (error.code === 'PLATE_MISMATCH') {
+        rejectPlate(parkingMessages[error.code]);
       } else {
         showError(error);
-        if (error.code === 'PLATE_MISMATCH') plateInput.current?.focus();
         if (error.code === 'ENTRY_TIME_MISMATCH') {
+          invalidControl.current = entryCheck;
           setEntryConfirmed(false);
-          entryCheck.current?.focus();
         }
       }
     } finally {
@@ -389,9 +415,10 @@ export default function ExitPage() {
               </Button>
             </div>
             <div className="exit-search-controls">
-              <Field label={lookupMode === 'plate' ? 'Nomor plat' : 'Kode atau UUID tiket'}>
+              <Field label={lookupMode === 'plate' ? 'Nomor plat' : 'Kode atau UUID tiket'} error={lookupError?.text}>
                 <input required value={lookup} ref={lookupInput} onChange={event => {
                   setLookup(event.target.value);
+                  setLookupError(null);
                   setMessage(null);
                   setHistory(null);
                 }} className="type-code" spellCheck={false} autoComplete="off" autoCapitalize="characters"
@@ -447,8 +474,11 @@ export default function ExitPage() {
                         {' '}<strong className="type-code">#{ticket.id}</strong> cocok dengan tiket cetak.</span>
                     </label>
                   )}
-                  <Field label="Nomor plat kendaraan fisik" hint="Cocokkan plat kendaraan di depan Anda dengan tiket.">
-                    <input required value={plate} ref={plateInput} onChange={event => setPlate(event.target.value)}
+                  <Field label="Nomor plat kendaraan fisik" hint="Cocokkan plat kendaraan di depan Anda dengan tiket." error={plateError?.text}>
+                    <input required value={plate} ref={plateInput} onChange={event => {
+                      setPlate(event.target.value);
+                      setPlateError(null);
+                    }}
                       maxLength={32} className="type-code" spellCheck={false} autoComplete="off" autoCapitalize="characters"
                       enterKeyHint="go" disabled={busy} />
                   </Field>
