@@ -1,7 +1,13 @@
 ﻿import express from 'express';
 import { one, registerParking } from './parking.js';
 import { registerManagement } from './management.js';
+import { assignAreaPrefix, maxTicketNumber } from './tickets.js';
 import { AppError, requireValue, positiveInt, textValue, passwordValue, roles, hashPassword, verifyPassword, newToken, tokenHash, transaction, audit } from './core.js';
+
+const loginWindowMs = 60_000;
+const loginLimit = 10;
+const dummyPasswordHash = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
+const loginFailed = () => new AppError(401,'LOGIN_FAILED','Username atau password salah, atau akun nonaktif');
 
 async function lockAdminUserChange(connection, actorId, targetId) {
   const lockUser = id => one(connection, 'SELECT id,username,role,active FROM users WHERE id=? FOR UPDATE', [id]);
@@ -15,13 +21,22 @@ async function lockAdminUserChange(connection, actorId, targetId) {
   return target;
 }
 
+function areaCapacity(value) {
+  const capacity = positiveInt(value, 'capacity');
+  requireValue(capacity <= maxTicketNumber, 'Kapasitas maksimal 99 untuk kode tiket dua digit');
+  return capacity;
+}
+
 export function createApp(pool) {
   const app = express();
+  const frontendOrigin = process.env.FRONTEND_ORIGIN;
+  const loginClients = new Map();
+  let loginWindowEnds = 0;
   app.disable('x-powered-by');
   app.use((req,res,next) => {
-    if (req.headers.origin === process.env.FRONTEND_ORIGIN) {
+    res.vary('Origin');
+    if (frontendOrigin && req.headers.origin === frontendOrigin) {
       res.set('Access-Control-Allow-Origin', req.headers.origin);
-      res.vary('Origin');
       res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, Idempotency-Key');
       res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
     }
@@ -31,18 +46,49 @@ export function createApp(pool) {
     next();
   });
   app.use(express.json({limit:'32kb'}));
-  app.get('/api/health', async (req,res) => { await pool.query('SELECT 1'); res.json({data:{status:'ok'}}); });
+  app.get('/api/health', async (req,res) => {
+    try { await pool.query('SELECT 1'); }
+    catch { throw new AppError(503,'DATABASE_UNAVAILABLE','Basis data belum tersedia'); }
+    res.json({data:{status:'ok'}});
+  });
   app.post('/api/auth/login', async (req,res) => {
     const username = textValue(req.body?.username, 'username', 50);
     requireValue(typeof req.body?.password === 'string' && req.body.password.length <= 128, 'Password tidak valid');
-    const [rows] = await pool.execute('SELECT * FROM users WHERE username=?', [username]);
-    const user = rows[0];
-    if (!user || !user.active || !await verifyPassword(req.body.password, user.password_hash)) throw new AppError(401,'LOGIN_FAILED','Username atau password salah, atau akun nonaktif');
-    const token = newToken();
-    const hours = Number(process.env.SESSION_HOURS || 8);
-    const expires = new Date(Date.now() + hours * 3600000);
-    await pool.execute('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)',[tokenHash(token),user.id,expires]);
-    res.json({data:{token,expires_at:expires,user:{id:user.id,username:user.username,role:user.role}}});
+    const now = Date.now();
+    if (now >= loginWindowEnds) {
+      loginClients.clear();
+      loginWindowEnds = now + loginWindowMs;
+    }
+    const previous = loginClients.get(req.ip);
+    const attempt = previous ?? { failed: 0, inFlight: 0 };
+    if ((!previous && loginClients.size >= 1024) || attempt.failed + attempt.inFlight >= loginLimit) {
+      res.set('Retry-After', String(Math.ceil((loginWindowEnds - now) / 1000)));
+      throw new AppError(429,'LOGIN_THROTTLED','Terlalu banyak percobaan masuk. Coba lagi sebentar.');
+    }
+    loginClients.set(req.ip, attempt);
+    attempt.inFlight++;
+    try {
+      const user = await one(pool,'SELECT id,username,role,active,password_hash FROM users WHERE username=?',[username]);
+      const validPassword = await verifyPassword(req.body.password,user?.password_hash ?? dummyPasswordHash);
+      if (!user?.active || !validPassword) throw loginFailed();
+      const token = newToken();
+      const hours = Number(process.env.SESSION_HOURS || 8);
+      const expires = new Date(Date.now() + hours * 3600000);
+      await transaction(pool,async connection => {
+        // An admin's account change and this session insert must serialize on the same user row.
+        const current = await one(connection,'SELECT username,role,active,password_hash FROM users WHERE id=? FOR UPDATE',[user.id]);
+        if (!current?.active || current.password_hash !== user.password_hash ||
+            current.role !== user.role || current.username !== user.username) throw loginFailed();
+        await connection.execute('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)',
+          [tokenHash(token),user.id,expires]);
+      });
+      res.json({data:{token,expires_at:expires,user:{id:user.id,username:user.username,role:user.role}}});
+    } catch (error) {
+      if (error.code === 'LOGIN_FAILED') attempt.failed++;
+      throw error;
+    } finally {
+      attempt.inFlight--;
+    }
   });
   app.use('/api', async (req,res,next) => {
     const match = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '');
@@ -62,7 +108,7 @@ export function createApp(pool) {
     next();
   };
   app.get('/api/area',allow('petugas_masuk','admin'),async (req,res) => {
-    const [rows] = await pool.query('SELECT id,name,capacity,occupied,capacity-occupied AS available FROM parking_areas WHERE active=1 ORDER BY id');
+    const [rows] = await pool.query('SELECT id,name,ticket_prefix,capacity,occupied,capacity-occupied AS available FROM parking_areas WHERE active=1 ORDER BY id');
     res.json({data:rows});
   });
   app.use('/api/admin',allow('admin'));
@@ -108,21 +154,29 @@ export function createApp(pool) {
   });
   app.post('/api/admin/area',async (req,res) => {
     const name = textValue(req.body?.name,'name');
-    const capacity = positiveInt(req.body?.capacity,'capacity');
-    const id = await transaction(pool,async c => {
+    const capacity = areaCapacity(req.body?.capacity);
+    const data = await transaction(pool,async c => {
       const [r] = await c.execute('INSERT INTO parking_areas (name,capacity) VALUES (?,?)',[name,capacity]);
-      await audit(c,req.user.id,'AREA_CREATE',r.insertId,{name,capacity}); return r.insertId;
-    }); res.status(201).json({data:{id,name,capacity,occupied:0,active:true}});
+      const ticket_prefix = await assignAreaPrefix(c, r.insertId, name);
+      await audit(c,req.user.id,'AREA_CREATE',r.insertId,{name,capacity});
+      return { id:r.insertId, name, ticket_prefix, capacity, occupied:0, active:true };
+    }); res.status(201).json({ data });
   });
   app.patch('/api/admin/area/:id',async (req,res) => {
     const id = positiveInt(Number(req.params.id),'id');
     const name = textValue(req.body?.name,'name');
-    const capacity = positiveInt(req.body?.capacity,'capacity');
+    const capacity = areaCapacity(req.body?.capacity);
     requireValue(typeof req.body?.active === 'boolean','active harus boolean');
     await transaction(pool,async c => {
       const [rows] = await c.execute('SELECT * FROM parking_areas WHERE id=? FOR UPDATE',[id]);
       if (!rows[0]) throw new AppError(404,'NOT_FOUND','Area tidak ditemukan');
       if (capacity < rows[0].occupied) throw new AppError(409,'CAPACITY_TOO_SMALL','Kapasitas kurang dari keterisian');
+      if (capacity < rows[0].capacity) {
+        const higherCode = await one(c,
+          "SELECT id FROM parking_transactions WHERE area_id=? AND status='MASUK' AND CAST(RIGHT(ticket_code,2) AS UNSIGNED)>? LIMIT 1",
+          [id, capacity]);
+        if (higherCode) throw new AppError(409, 'TICKET_NUMBER_IN_USE', 'Kapasitas lebih kecil dari nomor tiket aktif');
+      }
       await c.execute('UPDATE parking_areas SET name=?,capacity=?,active=? WHERE id=?',[name,capacity,req.body.active,id]);
       await audit(c,req.user.id,'AREA_UPDATE',id,{name,capacity,active:req.body.active});
     }); res.json({data:{id}});

@@ -1,12 +1,6 @@
-﻿import { AppError, audit, positiveInt, requireValue, transaction } from './core.js';
+﻿import { AppError, audit, pagination, positiveInt, requireValue, transaction } from './core.js';
 import { one, plateNumber, vehicleType } from './parking.js';
-
-function pagination(query) {
-  const page = positiveInt(Number(query.page ?? 1), 'page');
-  const limit = positiveInt(Number(query.limit ?? 50), 'limit');
-  requireValue(limit <= 100, 'limit maksimal 100');
-  return { page, limit, offset: (page - 1) * limit };
-}
+import { parkingHistory, shortTicketCode } from './tickets.js';
 
 async function requireActiveRate(connection, type) {
   if (!await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? AND active=1 LOCK IN SHARE MODE', [type])) {
@@ -127,6 +121,30 @@ export function registerManagement(app, pool, allow) {
     res.sendStatus(204);
   });
 
+  app.get('/api/admin/riwayat', allow('admin'), async (req, res) => {
+    const { plate, code, status } = req.query;
+    requireValue(plate === undefined || code === undefined, 'Cari berdasarkan plat atau kode tiket');
+    const conditions = [];
+    const params = [];
+    if (plate !== undefined) {
+      conditions.push('plate=?');
+      params.push(plateNumber(plate));
+    }
+    if (code !== undefined) {
+      conditions.push('ticket_code=?');
+      params.push(shortTicketCode(code));
+    }
+    if (status !== undefined) {
+      requireValue(status === 'MASUK' || status === 'KELUAR', 'Status harus MASUK atau KELUAR');
+      conditions.push('status=?');
+      params.push(status);
+    }
+    res.json(await parkingHistory(pool, {
+      columns: 'id,ticket_code,plate,vehicle_type,area_name,entry_at,exit_at,status,fee',
+      conditions, params, ...pagination(req.query)
+    }));
+  });
+
   app.get('/api/laporan/pendapatan', allow('owner'), async (req, res) => {
     const { mulai, akhir } = req.query;
     const { page, limit, offset } = pagination(req.query);
@@ -135,7 +153,7 @@ export function registerManagement(app, pool, allow) {
     const data = await transaction(pool, async connection => {
       const summary = await one(connection, 'SELECT COUNT(*) AS count,CAST(COALESCE(SUM(fee),0) AS CHAR) AS total_revenue'+where, range);
       const [transactions] = await connection.execute(
-        'SELECT id,ticket,plate,vehicle_type,area_id,area_name,entry_at,exit_at,fee'+where+' ORDER BY exit_at DESC,id DESC LIMIT ? OFFSET ?',
+        'SELECT id,ticket,ticket_code,plate,vehicle_type,area_id,area_name,entry_at,exit_at,fee'+where+' ORDER BY exit_at DESC,id DESC LIMIT ? OFFSET ?',
         [...range, limit, offset]);
       return { mulai, akhir, timezone: 'Asia/Jakarta', page, limit, count: Number(summary.count),
         total_revenue: summary.total_revenue, transactions };

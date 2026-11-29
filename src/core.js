@@ -16,6 +16,12 @@ export function textValue(value, name, max = 100) {
   requireValue(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max, `${name} tidak valid`);
   return value.trim();
 }
+export function pagination(query) {
+  const page = positiveInt(Number(query.page ?? 1), 'page');
+  const limit = positiveInt(Number(query.limit ?? 50), 'limit');
+  requireValue(limit <= 100, 'limit maksimal 100');
+  return { page, limit, offset: (page - 1) * limit };
+}
 export function passwordValue(value) {
   requireValue(typeof value === 'string' && value.length >= 10 && value.length <= 128, 'Password harus 10–128 karakter');
   return value;
@@ -26,6 +32,7 @@ export async function hashPassword(password) {
   return `${salt}:${key.toString('hex')}`;
 }
 export async function verifyPassword(password, stored) {
+  if (typeof stored !== 'string' || !/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored)) return false;
   const [salt, hex] = stored.split(':');
   const actual = await scrypt(password, salt, 64);
   const expected = Buffer.from(hex, 'hex');

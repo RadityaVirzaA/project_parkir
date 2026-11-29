@@ -1,5 +1,6 @@
 ﻿import { randomUUID } from 'node:crypto';
-import { AppError, audit, positiveInt, requireValue, textValue, tokenHash, transaction } from './core.js';
+import { AppError, audit, pagination, positiveInt, requireValue, textValue, tokenHash, transaction } from './core.js';
+import { allocateTicketCode, parkingHistory, shortTicketCode } from './tickets.js';
 
 export const vehicleType = value => textValue(value, 'vehicle_type', 40).toLowerCase();
 export function plateNumber(value) {
@@ -20,7 +21,7 @@ export async function one(db, sql, params) {
 }
 
 const conflict = (code, message) => new AppError(409, code, message);
-const ticketColumns = 'id,ticket,plate,vehicle_type,area_id,area_name,entry_at,hourly_rate,status,quoted_at,exit_at,duration_seconds,billed_hours,fee,cash_received,change_due';
+const ticketColumns = 'id,ticket,ticket_code,plate,vehicle_type,area_id,area_name,entry_at,hourly_rate,status,quoted_at,exit_at,duration_seconds,billed_hours,fee,cash_received,change_due';
 
 function idempotent(pool, req, operation, payload, write) {
   const key = req.get('Idempotency-Key');
@@ -35,7 +36,10 @@ function idempotent(pool, req, operation, payload, write) {
     const request = await one(connection,
       'SELECT payload_hash,result FROM parking_requests WHERE user_id=? AND operation=? AND request_key=? FOR UPDATE', identity);
     if (request.payload_hash !== hash) throw conflict('IDEMPOTENCY_CONFLICT', 'Kunci sudah digunakan untuk input lain');
-    if (request.result !== null) return typeof request.result === 'string' ? JSON.parse(request.result) : request.result;
+    if (request.result !== null) {
+      const result = typeof request.result === 'string' ? JSON.parse(request.result) : request.result;
+      return { ticket_code: null, ...result };
+    }
     const result = await write(connection);
     await connection.execute('UPDATE parking_requests SET result=? WHERE user_id=? AND operation=? AND request_key=?',
       [JSON.stringify(result), ...identity]);
@@ -58,6 +62,7 @@ function quoteId(value) {
 export function registerParking(app, pool, allow) {
   const entrance = allow('petugas_masuk');
   const exit = allow('petugas_keluar');
+  const operators = allow('petugas_masuk', 'petugas_keluar');
 
   app.get('/api/parkir/jenis', entrance, async (req, res) => {
     const [rows] = await pool.query('SELECT vehicle_type FROM rates WHERE active=1 ORDER BY vehicle_type');
@@ -73,26 +78,43 @@ export function registerParking(app, pool, allow) {
       if (!rate) throw conflict('RATE_UNAVAILABLE', 'Tarif aktif untuk jenis kendaraan tidak tersedia');
       await connection.execute('INSERT INTO vehicles (plate,vehicle_type) VALUES (?,?) ON DUPLICATE KEY UPDATE plate=plate', [plate, type]);
       const vehicle = await one(connection, 'SELECT id,vehicle_type FROM vehicles WHERE plate=? FOR UPDATE', [plate]);
+      const area = await one(connection, 'SELECT id,name,active,capacity,occupied,ticket_prefix FROM parking_areas WHERE id=? FOR UPDATE', [areaId]);
+      // First consistent read follows the area lock. Checkout takes the same area lock before releasing a code.
       const active = await one(connection, 'SELECT id FROM parking_transactions WHERE active_vehicle_id=?', [vehicle.id]);
       if (active) throw conflict('ALREADY_PARKED', 'Kendaraan masih parkir');
       if (vehicle.vehicle_type !== type) throw conflict('VEHICLE_TYPE_MISMATCH', 'Jenis kendaraan berbeda dari data yang tercatat');
-      const area = await one(connection, 'SELECT name,active,capacity,occupied FROM parking_areas WHERE id=? FOR UPDATE', [areaId]);
       if (!area?.active) throw conflict('AREA_UNAVAILABLE', 'Area parkir tidak tersedia');
-      if (area.occupied >= area.capacity) throw conflict('AREA_FULL', 'Area parkir penuh');
 
       const ticket = randomUUID();
+      const code = await allocateTicketCode(connection, area);
       const [insert] = await connection.execute(
-        'INSERT INTO parking_transactions (ticket,vehicle_id,plate,vehicle_type,area_id,area_name,entry_by,entry_at,hourly_rate) VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(3),?)',
-        [ticket, vehicle.id, plate, type, areaId, area.name, req.user.id, rate.hourly_rate]
+        'INSERT INTO parking_transactions (ticket,ticket_code,vehicle_id,plate,vehicle_type,area_id,area_name,entry_by,entry_at,hourly_rate) VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3),?)',
+        [ticket, code, vehicle.id, plate, type, areaId, area.name, req.user.id, rate.hourly_rate]
       );
       await connection.execute('UPDATE parking_areas SET occupied=occupied+1 WHERE id=?', [areaId]);
-      await audit(connection, req.user.id, 'PARKING_ENTRY', insert.insertId, { plate, vehicle_type: type, area_id: areaId });
+      await audit(connection, req.user.id, 'PARKING_ENTRY', insert.insertId, { plate, vehicle_type: type, area_id: areaId, ticket_code: code });
       return one(connection, 'SELECT '+ticketColumns+' FROM parking_transactions WHERE id=?', [insert.insertId]);
     });
     res.status(201).json({ data });
   });
 
-  app.get('/api/parkir/tiket/:ticket', allow('petugas_masuk', 'petugas_keluar'), async (req, res) => {
+  app.get('/api/parkir/cari', exit, async (req, res) => {
+    const { code, plate } = req.query;
+    requireValue((code === undefined) !== (plate === undefined), 'Pilih satu kode tiket atau plat');
+    const data = code === undefined
+      ? await one(pool, 'SELECT '+ticketColumns+" FROM parking_transactions WHERE plate=? AND status='MASUK'", [plateNumber(plate)])
+      : await one(pool, 'SELECT '+ticketColumns+' FROM parking_transactions WHERE active_ticket_code=?', [shortTicketCode(code)]);
+    if (!data) throw new AppError(404, 'ACTIVE_TICKET_NOT_FOUND', 'Transaksi parkir aktif tidak ditemukan');
+    res.json({ data });
+  });
+
+  app.get('/api/parkir/riwayat-tiket', operators, async (req, res) => {
+    res.json(await parkingHistory(pool, {
+      columns: ticketColumns, conditions: ['ticket_code=?'], params: [shortTicketCode(req.query.code)], ...pagination(req.query)
+    }));
+  });
+
+  app.get('/api/parkir/tiket/:ticket', operators, async (req, res) => {
     const data = await one(pool, 'SELECT '+ticketColumns+' FROM parking_transactions WHERE ticket=?', [req.params.ticket]);
     if (!data) throw new AppError(404, 'NOT_FOUND', 'Tiket tidak ditemukan');
     res.json({ data });
@@ -101,9 +123,16 @@ export function registerParking(app, pool, allow) {
   app.post('/api/parkir/:id/estimasi-keluar', exit, async (req, res) => {
     const id = positiveInt(Number(req.params.id), 'id');
     const plate = plateNumber(req.body?.plate);
+    const expectedEntry = req.body?.entry_at;
+    if (expectedEntry !== undefined) {
+      requireValue(typeof expectedEntry === 'string' && Number.isFinite(Date.parse(expectedEntry)), 'Waktu masuk tidak valid');
+    }
     const data = await transaction(pool, async connection => {
       const ticket = await lockedTicket(connection, id);
       if (plate !== ticket.plate) throw conflict('PLATE_MISMATCH', 'Plat tidak cocok dengan tiket');
+      if (expectedEntry !== undefined && Date.parse(expectedEntry) !== +ticket.entry_at) {
+        throw conflict('ENTRY_TIME_MISMATCH', 'Waktu masuk berbeda. Periksa waktu yang tercetak pada tiket');
+      }
       if (!ticket.quote_id) {
         const clock = await one(connection, 'SELECT UTC_TIMESTAMP(3) AS now_at', []);
         ticket.quote_id = randomUUID();
@@ -147,7 +176,7 @@ export function registerParking(app, pool, allow) {
         "UPDATE parking_transactions SET status='KELUAR',exit_at=UTC_TIMESTAMP(3),exit_by=?,cash_received=?,change_due=? WHERE id=?",
         [req.user.id, cash, cash - fee, id]
       );
-      await audit(connection, req.user.id, 'PARKING_EXIT', id, { fee, cash_received: cash, change_due: cash - fee });
+      await audit(connection, req.user.id, 'PARKING_EXIT', id, { fee, cash_received: cash, change_due: cash - fee, ticket_code: ticket.ticket_code });
       return one(connection, 'SELECT '+ticketColumns+' FROM parking_transactions WHERE id=?', [id]);
     });
     res.json({ data });
