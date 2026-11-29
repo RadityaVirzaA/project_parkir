@@ -1,0 +1,39 @@
+.transaction-history {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 2rem;
+}
+
+.transaction-list {
+  display: grid;
+  border-block: 1px solid var(--asphalt);
+  background: var(--surface);
+}
+
+.transaction-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 2fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 0.875rem 1.5rem;
+  padding: 0.875rem clamp(0.75rem, 2.8vw, 1.5rem);
+}
+
+.transaction-row[data-selectable="true"] { grid-template-columns: minmax(8rem, 2fr) minmax(0, 6fr) auto; }
+.transaction-row + .transaction-row { border-block-start: 1px solid var(--divider); }
+.transaction-identity { display: grid; justify-items: start; gap: 0.25rem; min-width: 0; }
+.transaction-identity strong { font-size: 1.1rem; }
+.transaction-reference { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+.transaction-reference b { color: var(--asphalt); }
+.transaction-identity .status-label { margin-block-start: 0.25rem; }
+.transaction-fields { display: flex; flex-wrap: wrap; gap: 0.625rem 1.25rem; }
+.transaction-fields > div { min-width: 0; overflow-wrap: anywhere; }
+.transaction-fields dt { color: var(--muted); font-size: 0.875rem; }
+.transaction-fields dd { font-variant-numeric: tabular-nums; }
+.transaction-row > .control-button { justify-self: start; }
+
+@media (max-width: 760px) {
+  .transaction-row, .transaction-row[data-selectable="true"] { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .transaction-identity { grid-template-columns: minmax(0, 1fr) auto; }
+  .transaction-reference { grid-row: 2; }
+  .transaction-identity .status-label { grid-area: 1 / 2; margin: 0; }
+}

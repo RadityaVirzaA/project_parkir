@@ -1,0 +1,302 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Printer, RotateCw } from 'lucide-react';
+import TicketHistory from '../../components/TicketHistory.jsx';
+import TicketPaper from '../../components/TicketPaper.jsx';
+import { Button, Field, Notice, StatusLabel } from '../../components/ui.jsx';
+import { isUncertain } from '../../lib/api.js';
+import { formatVehicleType } from '../../lib/format.js';
+import {
+  clearPending, normalizePlate, parkingMessages, readPending, ticketCode, ticketNumber, writePending
+} from '../../lib/parking.js';
+import { findTicket, storeEntry } from '../../lib/parking-flow.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import '../operations.css';
+
+const emptyMaster = { status: 'loading', areas: [], types: [] };
+const refreshable = ['AREA_UNAVAILABLE', 'AREA_FULL', 'RATE_UNAVAILABLE'];
+
+function CapacityPanel({ master, selected, busy, onRefresh }) {
+  return (
+    <section className="operator-ink on-asphalt capacity-panel"
+      aria-labelledby="availability-title" aria-busy={master.status === 'loading'}>
+      <h2 id="availability-title" className="operator-label">Kapasitas area</h2>
+      {master.status === 'loading' ? (
+        <p role="status" className="text-meta">Memuat kapasitas area…</p>
+      ) : master.status === 'failed' ? (
+        <Notice tone="error">Area atau jenis kendaraan gagal dimuat.</Notice>
+      ) : selected ? (
+        <>
+          <h3>{selected.name}</h3>
+          <p className="capacity-reading">
+            <strong className="operator-number">{selected.available}</strong>
+            <span>slot tersedia</span>
+          </p>
+          <meter className="capacity-meter" min={0} max={selected.capacity} value={selected.available}
+            aria-label={`Slot tersedia di ${selected.name}`} />
+          <dl className="capacity-totals">
+            <div><dt>Kapasitas total</dt><dd className="type-code">{selected.capacity}</dd></div>
+            <div><dt>Terisi</dt><dd className="type-code">{selected.occupied}</dd></div>
+          </dl>
+        </>
+      ) : master.areas.length ? (
+        <>
+          <h3>Pilih area parkir</h3>
+          <ul className="capacity-list" aria-label="Ketersediaan seluruh area">
+            {master.areas.map(item => (
+              <li key={item.id}>
+                <span>{item.name}</span>
+                {item.available > 0 ? (
+                  <span><b className="type-code">{item.available}</b> tersedia</span>
+                ) : <StatusLabel tone="warning">Penuh</StatusLabel>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : <p>Belum ada area parkir aktif.</p>}
+      {master.status === 'ready' && !master.types.length &&
+        <Notice tone="warning">Belum ada tarif aktif untuk jenis kendaraan.</Notice>}
+      <Button className="operator-ink-secondary" onClick={onRefresh} disabled={busy || master.status === 'loading'}>
+        <RotateCw size={16} aria-hidden="true" />
+        Muat ulang kapasitas
+      </Button>
+    </section>
+  );
+}
+
+export default function EntrancePage() {
+  const { api, user } = useAuth();
+  const [mode, setMode] = useState('entry');
+  const [plate, setPlate] = useState('');
+  const [type, setType] = useState('');
+  const [area, setArea] = useState('');
+  const [lookup, setLookup] = useState('');
+  const [history, setHistory] = useState(null);
+  const [master, setMaster] = useState(emptyMaster);
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+  const [plateError, setPlateError] = useState('');
+  const [pending, setPending] = useState(() => readPending('masuk', user.id));
+  const [result, setResult] = useState(null);
+  const plateInput = useRef(null);
+  const lookupInput = useRef(null);
+  const resultTitle = useRef(null);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([api('/parkir/jenis', { signal }), api('/area', { signal })])
+      .then(([types, areas]) => {
+        if (signal.aborted) return;
+        if (!Array.isArray(types?.data) || !Array.isArray(areas?.data)) throw new Error('Data induk tidak dapat dibaca.');
+        setMaster({ status: 'ready', types: types.data, areas: areas.data });
+        setType(current => types.data.some(item => item.vehicle_type === current) ? current : '');
+        setArea(current => areas.data.some(item => String(item.id) === current && item.available > 0) ? current : '');
+      })
+      .catch(() => {
+        if (!signal.aborted) setMaster({ status: 'failed', areas: [], types: [] });
+      });
+    return () => controller.abort();
+  }, [api, reload]);
+
+  useEffect(() => {
+    if (result) resultTitle.current?.focus();
+  }, [result]);
+
+  function refreshMaster() {
+    setMaster(emptyMaster);
+    setReload(value => value + 1);
+  }
+
+  function beginNext() {
+    setResult(null);
+    setMessage(null);
+    setPlateError('');
+    setPlate('');
+    setType('');
+    setArea('');
+    setLookup('');
+    setHistory(null);
+    setMode('entry');
+    refreshMaster();
+    requestAnimationFrame(() => plateInput.current?.focus());
+  }
+
+  async function saveEntry(operation) {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setMessage(null);
+    writePending('masuk', user.id, operation);
+    try {
+      const stored = await storeEntry(api, operation);
+      clearPending('masuk', user.id);
+      setPending(null);
+      setResult({ ticket: stored, reprint: false });
+    } catch (error) {
+      if (isUncertain(error) || error.status === 401) {
+        setPending(operation);
+        setMessage({ tone: 'warning', text: 'Status penyimpanan belum diketahui. Periksa hasil sebelum membuat tiket baru.' });
+      } else {
+        clearPending('masuk', user.id);
+        setPending(null);
+        setMessage({ tone: 'error', text: parkingMessages[error.code] || error.message || 'Permintaan gagal. Coba lagi.' });
+        if (refreshable.includes(error.code)) refreshMaster();
+      }
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  function submitEntry(event) {
+    event.preventDefault();
+    if (busy || saving.current || pending || master.status !== 'ready') return;
+    const normalized = normalizePlate(plate);
+    if (!normalized) {
+      setPlateError('Nomor plat harus berisi 3–12 huruf A–Z atau angka.');
+      plateInput.current?.focus();
+      return;
+    }
+    void saveEntry({ key: crypto.randomUUID(), body: { plate: normalized, vehicle_type: type, area_id: Number(area) } });
+  }
+
+  async function submitLookup(event) {
+    event.preventDefault();
+    if (busy) return;
+    const code = ticketCode(lookup);
+    const number = ticketNumber(lookup);
+    if (!code && !number) {
+      setMessage({ tone: 'error', text: 'Masukkan kode tiket seperti A-01 atau nomor lengkap tiket lama.' });
+      lookupInput.current?.focus();
+      return;
+    }
+    setMessage(null);
+    if (code) {
+      setHistory(previous => ({ code, revision: (previous?.revision ?? 0) + 1 }));
+      return;
+    }
+    setHistory(null);
+    setBusy(true);
+    try {
+      const ticket = await findTicket(api, number);
+      setResult({ ticket, reprint: true });
+    } catch (error) {
+      setMessage({ tone: 'error', text: parkingMessages[error.code] || error.message || 'Permintaan gagal. Coba lagi.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (result) {
+    return (
+      <div className="operator-page">
+        <header className="operator-heading no-print">
+          <h1 tabIndex={-1} ref={resultTitle}>{result.reprint ? 'Cetak ulang tiket' : 'Tiket diterbitkan'}</h1>
+        </header>
+        <div className="operator-result">
+          <TicketPaper ticket={result.ticket} />
+          <div className="operator-ink operator-result-actions on-asphalt no-print">
+            {result.reprint ? <p>Gunakan salinan tiket untuk transaksi yang sama.</p> :
+              <p>Cetak dan serahkan tiket, lalu buka pintu secara manual.</p>}
+            <Button className="operator-action" variant="primary" onClick={() => window.print()}>
+              {result.reprint ? 'Cetak ulang tiket' : 'Cetak tiket'} <Printer size={19} aria-hidden="true" />
+            </Button>
+            <Button className="operator-action operator-ink-secondary" onClick={beginNext}>
+              Catat kendaraan berikutnya <ArrowRight size={19} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const entryReady = master.status === 'ready' && master.types.length > 0 &&
+    master.areas.some(item => item.available > 0);
+  const selectedArea = master.areas.find(item => String(item.id) === area);
+
+  return (
+    <div className="operator-page">
+      <header className="operator-heading">
+        <div>
+          <h1>{mode === 'entry' ? 'Kendaraan masuk' : 'Cetak ulang tiket'}</h1>
+          {mode === 'entry' && <p className="operator-intro">Catat kendaraan dan terbitkan tiket parkir.</p>}
+        </div>
+        {!pending && <Button className="operator-action" disabled={busy} onClick={() => {
+          setMode(mode === 'entry' ? 'reprint' : 'entry');
+          setMessage(null);
+          setPlateError('');
+          setHistory(null);
+          requestAnimationFrame(() => (mode === 'entry' ? lookupInput : plateInput).current?.focus());
+        }}>
+          {mode === 'entry' && <Printer size={18} aria-hidden="true" />}
+          {mode === 'entry' ? 'Cetak ulang tiket' : 'Kembali ke pencatatan'}
+        </Button>}
+      </header>
+
+      {pending ? (
+        <section className="operator-sheet operator-single" aria-labelledby="entry-recovery" aria-busy={busy}>
+          <h2 id="entry-recovery">Periksa penyimpanan</h2>
+          <p>Gunakan isian dan identitas permintaan yang sama untuk kendaraan <strong className="type-code">{pending.body.plate}</strong>.</p>
+          {message && <Notice tone={message.tone}>{message.text}</Notice>}
+          <Button variant="primary" disabled={busy} onClick={() => void saveEntry(pending)}>
+            {busy ? 'Memeriksa…' : 'Periksa hasil penyimpanan'}
+          </Button>
+        </section>
+      ) : mode === 'reprint' ? (
+        <>
+          <form className="operator-sheet operator-single form-stack" onSubmit={submitLookup} aria-busy={busy} noValidate>
+            <Field label="Kode atau nomor tiket" hint="Gunakan kode seperti A-01 atau nomor lengkap tiket lama.">
+              <input required value={lookup} onChange={event => {
+                setLookup(event.target.value);
+                setHistory(null);
+                setMessage(null);
+              }} ref={lookupInput} maxLength={48} spellCheck={false} autoComplete="off" className="type-code" disabled={busy} />
+            </Field>
+            {message && <Notice tone={message.tone}>{message.text}</Notice>}
+            <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Mencari…' : 'Cari tiket'}</Button>
+          </form>
+          {history && <TicketHistory key={history.revision} api={api} code={history.code}
+            onChoose={ticket => setResult({ ticket, reprint: true })} />}
+        </>
+      ) : (
+        <div className="operator-columns">
+          <form className="operator-sheet operator-entry-form form-stack" onSubmit={submitEntry} aria-busy={busy}>
+            <Field label="Nomor plat" error={plateError} hint="Gunakan 3–12 huruf atau angka. Spasi diabaikan.">
+              <input required value={plate} onChange={event => {
+                setPlate(event.target.value);
+                setPlateError('');
+              }} ref={plateInput}
+                maxLength={32} spellCheck={false} autoComplete="off" autoCapitalize="characters"
+                enterKeyHint="next" placeholder="B 1234 CD" className="type-code operator-plate-input" disabled={busy} />
+            </Field>
+            <div className="operator-fields">
+              <Field label="Jenis kendaraan">
+                <select required value={type} onChange={event => setType(event.target.value)} disabled={busy || !entryReady}>
+                  <option value="">Pilih jenis</option>
+                  {master.types.map(item => <option key={item.vehicle_type} value={item.vehicle_type}>{formatVehicleType(item.vehicle_type)}</option>)}
+                </select>
+              </Field>
+              <Field label="Area parkir">
+                <select required value={area} onChange={event => setArea(event.target.value)} disabled={busy || !entryReady}>
+                  <option value="">Pilih area</option>
+                  {master.areas.map(item => (
+                    <option key={item.id} value={item.id} disabled={item.available <= 0}>
+                      {item.name} · {item.available > 0 ? `${item.available} slot tersisa` : 'Penuh'}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            {message && <Notice tone={message.tone}>{message.text}</Notice>}
+            <Button className="operator-action operator-primary" type="submit" variant="primary" disabled={busy || !entryReady}>
+              {busy ? 'Menyimpan tiket…' : 'Terbitkan tiket'} <ArrowRight size={20} aria-hidden="true" />
+            </Button>
+          </form>
+          <CapacityPanel master={master} selected={selectedArea} busy={busy} onRefresh={refreshMaster} />
+        </div>
+      )}
+    </div>
+  );
+}

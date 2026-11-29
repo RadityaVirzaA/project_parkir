@@ -1,0 +1,64 @@
+.ticket-paper {
+  min-width: 0;
+  width: min(100%, 30rem);
+  border: 1px solid var(--asphalt);
+  border-block-start: 4px solid var(--asphalt);
+  color: var(--asphalt);
+  background: var(--surface);
+}
+
+.ticket-paper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-block-end: 1px dashed var(--border);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ticket-paper-data { margin: 0; padding: 0 1rem; }
+.ticket-paper-data > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid var(--divider);
+}
+.ticket-paper-data dt { color: var(--muted); }
+.ticket-paper-data dd { text-align: end; font-weight: 600; overflow-wrap: anywhere; }
+.ticket-paper-data .ticket-paper-code,
+.ticket-paper-data .ticket-paper-plate {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0.75rem;
+  font-size: 0.875rem;
+}
+.ticket-paper-code dd, .ticket-paper-plate dd { text-align: start; }
+.ticket-paper-code dd { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; }
+.ticket-paper-plate dd { font-size: clamp(1.25rem, 4vw, 1.75rem); }
+.ticket-paper-data .ticket-paper-id { font-size: 0.875rem; }
+.ticket-paper-data > div:last-child { border-block-end: 0; }
+.ticket-paper-note { margin: 0 1rem; padding-block: 0.5rem; border-block-start: 1px solid var(--divider); }
+
+@media print {
+  @page { margin: 8mm; }
+  .ticket-paper {
+    width: min(100%, 80mm);
+    border-color: #000;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+    break-inside: avoid;
+  }
+  .ticket-paper * { color: #000; }
+  .ticket-paper-data dt, .ticket-paper .ticket-paper-note { color: #000; }
+  .ticket-paper-head { padding: 2.5mm 3mm; }
+  .ticket-paper-data { padding-inline: 3mm; }
+  .ticket-paper-data > div { padding-block: 1.4mm; }
+  .ticket-paper-data :is(.ticket-paper-code, .ticket-paper-plate) { padding-block: 2mm; }
+  .ticket-paper-head, .ticket-paper-data > div { border-color: #777; }
+  .ticket-paper-code dd { font-size: 21pt; }
+  .ticket-paper-plate dd { font-size: 14pt; }
+  .ticket-paper-note { margin-inline: 3mm; }
+}
