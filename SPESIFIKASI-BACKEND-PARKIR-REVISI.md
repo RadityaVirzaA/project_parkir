@@ -1,5 +1,7 @@
 # Review dan Spesifikasi Awal Backend Parkir
 
+Dokumen ini merekam usulan awal. Untuk perilaku terkini, lihat [kontrak API](docs/API.md), [ERD final](docs/ERD.md), [review swimlane](docs/REVIEW.md), dan [audit Phase 10](docs/FINAL-AUDIT.md).
+
 **Sumber:** `swimlane-parkir-revisi.drawio` (revisi dari diagram asli yang diunggah pengguna).\
 **Status:** Dapat diimplementasikan; bukan tanda bahwa semua aturan bisnis sudah disepakati atau diuji.\
 **Catatan:** Dokumen standar P2-SPK belum dianalisis bersama berkas ini. Jangan mengklaim kesesuaian terhadap ketentuan P2-SPK hanya berdasarkan diagram.

@@ -1,5 +1,1075 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="app.diagrams.net" modified="2026-11-23T00:00:00.000Z" agent="ChatGPT" version="24.7.17" type="device">
-<diagram id="relasi---overview" name="Relasi - Overview"><mxGraphModel dx="1500" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1500" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1"/><mxCell id="e1" value="ERD PARKIR — PETA RELASI DATABASE" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=25;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="45" y="24" width="1300" height="46" as="geometry"/></mxCell><mxCell id="e2" value="8 tabel | PK = Primary Key | FK = Foreign Key | UQ = Unique | Angka 1 ke 0..N menunjukkan kardinalitas umum" style="text;html=1;align=left;fontSize=14;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="45" y="76" width="1600" height="28" as="geometry"/></mxCell><mxCell id="ov_users" value="Akun 4 peran&#xa;PK id&#xa;UQ username" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#dbeafe;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="770" y="165" width="270" height="125" as="geometry"/></mxCell><mxCell id="ov_sessions" value="Sesi autentikasi&#xa;PK token_hash&#xa;FK user_id" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#f1f5f9;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="265" y="175" width="265" height="115" as="geometry"/></mxCell><mxCell id="ov_activity_logs" value="Riwayat tindakan&#xa;PK id&#xa;FK user_id" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#f1f5f9;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="1370" y="175" width="265" height="125" as="geometry"/></mxCell><mxCell id="ov_parking_requests" value="Idempotensi masuk/keluar&#xa;PK (user_id, operation, request_key)&#xa;FK user_id" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#f1f5f9;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="270" y="500" width="265" height="130" as="geometry"/></mxCell><mxCell id="ov_rates" value="Tarif kendaraan&#xa;PK vehicle_type&#xa;hourly_rate" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#dcfce7;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="265" y="870" width="265" height="130" as="geometry"/></mxCell><mxCell id="ov_vehicles" value="Identitas kendaraan&#xa;PK id&#xa;FK vehicle_type&#xa;UQ plate" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#dcfce7;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="760" y="865" width="270" height="135" as="geometry"/></mxCell><mxCell id="ov_parking_areas" value="Area parkir&#xa;PK id&#xa;UQ name&#xa;capacity, occupied" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#dcfce7;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="1390" y="550" width="275" height="135" as="geometry"/></mxCell><mxCell id="ov_parking_transactions" value="Transaksi masuk dan keluar&#xa;PK id | UQ ticket | FK vehicle_id&#xa;FK vehicle_type | FK area_id&#xa;FK entry_by | FK exit_by (nullable)&#xa;Biaya, pembayaran, waktu, status, snapshot&#xa;UQ active_vehicle_id (generated)" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=10;fillColor=#ffedd5;strokeColor=#94a3b8;strokeWidth=2;fontSize=15;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="1235" y="960" width="490" height="215" as="geometry"/></mxCell><mxCell id="e3" value="1 — 0..N (user_id)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_users" target="ov_sessions"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e4" value="1 — 0..N (user_id)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_users" target="ov_activity_logs"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e5" value="1 — 0..N (user_id)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_users" target="ov_parking_requests"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e6" value="1 — 0..N (vehicle_type)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_rates" target="ov_vehicles"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e7" value="1 — 0..N (vehicle_type)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_rates" target="ov_parking_transactions"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e8" value="1 — 0..N (vehicle_id)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_vehicles" target="ov_parking_transactions"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e9" value="1 — 0..N (area_id)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_parking_areas" target="ov_parking_transactions"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e10" value="1 — 0..N (entry_by)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_users" target="ov_parking_transactions"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e11" value="1 — 0..N (exit_by, nullable)" style="endArrow=ERmany;startArrow=ERone;html=1;rounded=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#64748b;strokeWidth=1.5;fontColor=#475569;fontSize=12;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ov_users" target="ov_parking_transactions"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="e12" value="Relasi digambar berdasarkan FOREIGN KEY eksplisit di database.sql. Hubungan tanpa FK eksplisit tidak dibuat sebagai garis. Dua relasi users→parking_transactions memiliki peran yang berbeda (petugas masuk dan petugas keluar)." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=15;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=16;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="200" y="1320" width="1500" height="100" as="geometry"/></mxCell></root></mxGraphModel></diagram>
-<diagram id="detail---semua-kolom" name="Detail - Semua Kolom"><mxGraphModel dx="1500" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="2400" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1"/><mxCell id="e13" value="ERD PARKIR — DETAIL STRUKTUR 8 TABEL" style="text;html=1;align=left;fontSize=26;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="35" y="18" width="1600" height="50" as="geometry"/></mxCell><mxCell id="e14" value="Isi kolom dan tipe data sesuai database.sql | PK = kunci utama | FK = kunci tamu | UQ = unik | [nullable] = boleh NULL | [snapshot] = salinan saat masuk | [generated] = kolom turunan" style="text;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="35" y="74" width="1850" height="65" as="geometry"/></mxCell><mxCell id="head_users" value="users" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#dbeafe;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="650" y="160" width="660" height="42" as="geometry"/></mxCell><mxCell id="body_users" value="PK id — INT UNSIGNED&#xa;UQ username — VARCHAR(50)&#xa;password_hash — VARCHAR(255)&#xa;role — ENUM(petugas_masuk, petugas_keluar, admin, owner)&#xa;active — BOOLEAN&#xa;created_at — DATETIME(3)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="650" y="202" width="660" height="180" as="geometry"/></mxCell><mxCell id="head_sessions" value="sessions" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#f1f5f9;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="60" y="180" width="500" height="42" as="geometry"/></mxCell><mxCell id="body_sessions" value="PK token_hash — CHAR(64)&#xa;FK user_id — INT UNSIGNED&#xa;expires_at — DATETIME(3)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="60" y="222" width="500" height="99" as="geometry"/></mxCell><mxCell id="head_activity_logs" value="activity_logs" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#f1f5f9;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="1350" y="180" width="610" height="42" as="geometry"/></mxCell><mxCell id="body_activity_logs" value="PK id — BIGINT UNSIGNED&#xa;FK user_id — INT UNSIGNED&#xa;action — VARCHAR(80)&#xa;entity_id — VARCHAR(64)&#xa;detail — JSON&#xa;created_at — DATETIME(3)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="1350" y="222" width="610" height="180" as="geometry"/></mxCell><mxCell id="head_parking_requests" value="parking_requests" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#f1f5f9;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="60" y="650" width="560" height="42" as="geometry"/></mxCell><mxCell id="body_parking_requests" value="PK* user_id — INT UNSIGNED (FK)&#xa;PK* operation — ENUM(entry, exit)&#xa;PK* request_key — VARCHAR(100)&#xa;payload_hash — CHAR(64)&#xa;result — JSON" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="60" y="692" width="560" height="153" as="geometry"/></mxCell><mxCell id="head_rates" value="rates" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#dcfce7;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="60" y="1130" width="460" height="42" as="geometry"/></mxCell><mxCell id="body_rates" value="PK vehicle_type — VARCHAR(40)&#xa;hourly_rate — INT UNSIGNED&#xa;active — BOOLEAN" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="60" y="1172" width="460" height="99" as="geometry"/></mxCell><mxCell id="head_vehicles" value="vehicles" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#dcfce7;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="650" y="1130" width="500" height="42" as="geometry"/></mxCell><mxCell id="body_vehicles" value="PK id — INT UNSIGNED&#xa;UQ plate — VARCHAR(12)&#xa;FK vehicle_type — VARCHAR(40)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="650" y="1172" width="500" height="99" as="geometry"/></mxCell><mxCell id="head_parking_areas" value="parking_areas" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#dcfce7;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="1380" y="700" width="500" height="42" as="geometry"/></mxCell><mxCell id="body_parking_areas" value="PK id — INT UNSIGNED&#xa;UQ name — VARCHAR(100)&#xa;capacity — INT UNSIGNED&#xa;occupied — INT UNSIGNED&#xa;active — BOOLEAN" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="1380" y="742" width="500" height="153" as="geometry"/></mxCell><mxCell id="head_parking_transactions" value="parking_transactions" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;verticalAlign=middle;fillColor=#ffedd5;strokeColor=#94a3b8;strokeWidth=1.8;fontSize=19;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="1320" y="1180" width="750" height="42" as="geometry"/></mxCell><mxCell id="body_parking_transactions" value="PK id — INT UNSIGNED&#xa;UQ ticket — CHAR(36)&#xa;FK vehicle_id — INT UNSIGNED&#xa;plate — VARCHAR(12) [snapshot]&#xa;FK vehicle_type — VARCHAR(40)&#xa;FK area_id — INT UNSIGNED&#xa;area_name — VARCHAR(100) [snapshot]&#xa;FK entry_by — INT UNSIGNED&#xa;entry_at — DATETIME(3)&#xa;hourly_rate — INT UNSIGNED [snapshot]&#xa;status — ENUM(MASUK, KELUAR)&#xa;UQ active_vehicle_id — INT UNSIGNED [generated]&#xa;quote_id — CHAR(36) [nullable]&#xa;quoted_at — DATETIME(3) [nullable]&#xa;FK exit_by — INT UNSIGNED [nullable]&#xa;exit_at — DATETIME(3) [nullable]&#xa;duration_seconds — BIGINT UNSIGNED [nullable]&#xa;billed_hours — INT UNSIGNED [nullable]&#xa;fee — BIGINT UNSIGNED [nullable]&#xa;cash_received — BIGINT UNSIGNED [nullable]&#xa;change_due — BIGINT UNSIGNED [nullable]" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=11;spacingTop=9;fillColor=#ffffff;strokeColor=#94a3b8;fontSize=15;fontFamily=monospace;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="1320" y="1222" width="750" height="585" as="geometry"/></mxCell><mxCell id="e15" value="Catatan batasan:&#xa;• CHECK parking_areas: capacity &amp;gt; 0, occupied ≤ capacity&#xa;• CHECK rates: hourly_rate &amp;gt; 0&#xa;• CHECK parking_transactions: estimasi konsisten, pembayaran hanya untuk status KELUAR, uang diterima ≥ fee, cash_received = fee + change_due&#xa;• Indeks one_active_vehicle membuat kendaraan tidak bisa mempunyai dua parkir MASUK bersamaan.&#xa;• sessions.user_id menggunakan ON DELETE CASCADE; FK lain tidak menyebut aksi DELETE khusus.&#xa;• Data master rates/areas memakai active sebagai penonaktifan, bukan penghapusan fisik." style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=20;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=17;fontColor=#334155;" vertex="1" parent="1"><mxGeometry x="65" y="1970" width="1890" height="265" as="geometry"/></mxCell></root></mxGraphModel></diagram>
+<mxfile host="app.diagrams.net" type="device" compressed="false">
+  <diagram id="relasi---overview" name="Relasi Crow’s Foot">
+    <mxGraphModel dx="1780" dy="930" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="1" pageScale="1" pageWidth="1780" pageHeight="930" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="ERD RUANG.  |  Relasi Parkir" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=43;fontColor=#12243A;fontStyle=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="54" y="33" width="1672" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Skema parkir · MySQL 8.4 · 8 tabel dan 9 relasi foreign key" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=20;fontColor=#40566E;fontStyle=0;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="92" width="1670" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="title-rule" value="" style="rounded=0;html=1;fillColor=#BAC9D7;strokeColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="131" width="1670" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend" value="PK = kunci utama   •   FK = foreign key   •   UQ = unik   |   Dua garis = tepat 1   •   Lingkaran + garis = 0 atau 1   •   Lingkaran + kaki gagak = 0 atau banyak" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=17;fontColor=#40566E;fontStyle=0;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="142" width="1670" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions" value="sessions" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="184" width="300" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-summary-0" value="Sesi autentikasi" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-summary-1" value="PK token_hash  ·  FK user_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs" value="activity_logs" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="393" width="300" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-summary-0" value="Jejak tindakan pengguna" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-summary-1" value="PK id  ·  FK user_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests" value="parking_requests" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="602" width="300" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-summary-0" value="Permintaan idempoten" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-summary-1" value="PK gabungan  ·  FK user_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users" value="users" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="463" y="379" width="300" height="158" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-summary-0" value="Akun dan peran aplikasi" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-summary-1" value="PK id  ·  UQ username" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-summary-2" value="Admin, dua peran Petugas, Owner" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="16" y="106" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions" value="parking_transactions" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#174F80;strokeColor=#174F80;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="934" y="365" width="336" height="186" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-summary-0" value="Riwayat masuk dan keluar" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="16" y="50" width="304" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-summary-1" value="PK id  ·  UQ ticket (UUID)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="16" y="78" width="304" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-summary-2" value="ticket_code dapat dipakai ulang" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="16" y="106" width="304" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-summary-3" value="UQ pada kendaraan dan kode aktif" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="16" y="134" width="304" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas" value="parking_areas" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1426" y="184" width="300" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-summary-0" value="Area dan kapasitas parkir" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-summary-1" value="PK id  ·  UQ name, ticket_prefix" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates" value="rates" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1426" y="393" width="300" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-summary-0" value="Tarif per jenis kendaraan" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-summary-1" value="PK vehicle_type" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles" value="vehicles" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1426" y="602" width="300" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-summary-0" value="Identitas kendaraan" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=19;fontColor=#12243A;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="16" y="50" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-summary-1" value="PK id  ·  UQ plate  ·  FK vehicle_type" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#40566E;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="16" y="78" width="268" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="fk-sessions-user_id" value="user_id" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0;exitY=0.13291139240506328;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="sessions">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="400"/><mxPoint x="405" y="249"/></Array><mxPoint x="-46" y="0" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-activity_logs-user_id" value="user_id" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="activity_logs">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="-22" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-parking_requests-user_id" value="user_id" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0;exitY=0.8670886075949367;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="parking_requests">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="405" y="516"/><mxPoint x="405" y="667"/></Array><mxPoint x="-46" y="0" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-parking_transactions-entry_by" value="entry_by" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=1;exitY=0.23417721518987342;exitPerimeter=0;entryX=0;entryY=0.27419354838709675;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="parking_transactions">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="-22" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-parking_transactions-exit_by" value="exit_by" style="noEdgeStyle=1;html=1;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=1;exitY=0.7151898734177216;exitPerimeter=0;entryX=0;entryY=0.6827956989247311;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="parking_transactions">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="-22" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-parking_transactions-area_id" value="area_id" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.17204301075268819;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="parking_areas" target="parking_transactions">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="1353" y="249"/><mxPoint x="1353" y="397"/></Array><mxPoint x="56" y="8" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-parking_transactions-vehicle_type" value="vehicle_type" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="rates" target="parking_transactions">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="0" y="-22" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-parking_transactions-vehicle_id" value="vehicle_id" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.8010752688172043;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="vehicles" target="parking_transactions">
+          <mxGeometry x="0" relative="1" as="geometry"><Array as="points"><mxPoint x="1353" y="667"/><mxPoint x="1353" y="514"/></Array><mxPoint x="56" y="-12" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="fk-vehicles-vehicle_type" value="vehicle_type" style="noEdgeStyle=1;html=1;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=14;endSize=14;strokeColor=#174F80;strokeWidth=2;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;fontColor=#12243A;fontFamily=Consolas;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="rates" target="vehicles">
+          <mxGeometry x="0" relative="1" as="geometry"><mxPoint x="76" y="0" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="permanent" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=#BAC9D7;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="775" width="538" height="111" as="geometry"/>
+        </mxCell>
+        <mxCell id="permanent-title" value="Identitas permanen" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=18;fontColor=#174F80;fontStyle=1;" vertex="1" parent="permanent" connectable="0">
+          <mxGeometry x="16" y="9" width="506" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="permanent-copy" value="vehicles.id mengidentifikasi kendaraan.&#xa;parking_transactions.id dan ticket UUID&#xa;mengidentifikasi satu transaksi." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=17;fontColor=#12243A;fontStyle=0;" vertex="1" parent="permanent" connectable="0">
+          <mxGeometry x="16" y="42" width="506" height="62" as="geometry"/>
+        </mxCell>
+        <mxCell id="reuse" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=#BAC9D7;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="621" y="775" width="538" height="111" as="geometry"/>
+        </mxCell>
+        <mxCell id="reuse-title" value="Kode pakai ulang per area" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=18;fontColor=#174F80;fontStyle=1;" vertex="1" parent="reuse" connectable="0">
+          <mxGeometry x="16" y="9" width="506" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="reuse-copy" value="Area A (25) A-01–A-25 · Area B (25) B-01–B-25.&#xa;Nomor bebas terkecil dipilih di area terpilih.&#xa;Kode dilepas saat lunas dan tersimpan di riwayat." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=17;fontColor=#12243A;fontStyle=0;" vertex="1" parent="reuse" connectable="0">
+          <mxGeometry x="16" y="42" width="506" height="62" as="geometry"/>
+        </mxCell>
+        <mxCell id="active" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=#BAC9D7;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1187" y="775" width="539" height="111" as="geometry"/>
+        </mxCell>
+        <mxCell id="active-title" value="Keunikan selama MASUK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=18;fontColor=#174F80;fontStyle=1;" vertex="1" parent="active" connectable="0">
+          <mxGeometry x="16" y="9" width="507" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="active-copy" value="Dua indeks unik menjaga satu parkir aktif per kendaraan dan per kode non-NULL. Kolom turunan menjadi NULL saat KELUAR." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=17;fontColor=#12243A;fontStyle=0;" vertex="1" parent="active" connectable="0">
+          <mxGeometry x="16" y="42" width="507" height="62" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="detail---semua-kolom" name="Struktur Fisik">
+    <mxGraphModel dx="1780" dy="1060" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="1" pageScale="1" pageWidth="1780" pageHeight="1060" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="ERD RUANG.  |  Struktur Fisik" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=43;fontColor=#12243A;fontStyle=1;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="54" y="33" width="1672" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="55 kolom · InnoDB · PK* = bagian dari PK gabungan · GEN = GENERATED STORED · NULL Ya = boleh kosong" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=20;fontColor=#40566E;fontStyle=0;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="92" width="1670" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="title-rule" value="" style="rounded=0;html=1;fillColor=#BAC9D7;strokeColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="131" width="1670" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs" value="activity_logs" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="624" width="500" height="226" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-id-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-id-1" value="id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-id-2" value="BIGINT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-user_id-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-user_id-1" value="user_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-user_id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-user_id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-action-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-action-1" value="action" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-action-2" value="VARCHAR(80)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-action-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-line-3" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="1" y="148" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-entity_id-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="148" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-entity_id-1" value="entity_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="148" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-entity_id-2" value="VARCHAR(64)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="148" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-entity_id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="148" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-detail-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="174" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-detail-1" value="detail" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="174" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-detail-2" value="JSON" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="174" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-detail-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="174" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-line-5" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="1" y="200" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-created_at-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="14" y="200" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-created_at-1" value="created_at" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="103" y="200" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-created_at-2" value="DATETIME(3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="258" y="200" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="activity_logs-column-created_at-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="activity_logs" connectable="0">
+          <mxGeometry x="441" y="200" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas" value="parking_areas" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="583" y="510" width="500" height="226" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-id-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-id-1" value="id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-name-0" value="UQ" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-name-1" value="name" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-name-2" value="VARCHAR(100)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-name-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-ticket_prefix-0" value="UQ" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-ticket_prefix-1" value="ticket_prefix" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-ticket_prefix-2" value="VARCHAR(8)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-ticket_prefix-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-line-3" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="1" y="148" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-capacity-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="148" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-capacity-1" value="capacity" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="148" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-capacity-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="148" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-capacity-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="148" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-occupied-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="174" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-occupied-1" value="occupied" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="174" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-occupied-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="174" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-occupied-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="174" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-line-5" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="1" y="200" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-active-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="14" y="200" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-active-1" value="active" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="103" y="200" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-active-2" value="TINYINT(1)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="258" y="200" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_areas-column-active-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_areas" connectable="0">
+          <mxGeometry x="441" y="200" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests" value="parking_requests" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="583" y="765" width="500" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-user_id-0" value="PK* · FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-user_id-1" value="user_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-user_id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-user_id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-operation-0" value="PK*" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-operation-1" value="operation" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-operation-2" value="ENUM('entry','exit')" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-operation-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-request_key-0" value="PK*" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-request_key-1" value="request_key" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-request_key-2" value="VARCHAR(100)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-request_key-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-line-3" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="1" y="148" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-payload_hash-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="14" y="148" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-payload_hash-1" value="payload_hash" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="103" y="148" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-payload_hash-2" value="CHAR(64)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="258" y="148" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-payload_hash-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="441" y="148" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-result-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="14" y="174" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-result-1" value="result" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="103" y="174" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-result-2" value="JSON" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="258" y="174" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_requests-column-result-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_requests" connectable="0">
+          <mxGeometry x="441" y="174" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions" value="parking_transactions" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#174F80;strokeColor=#174F80;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1111" y="156" width="615" height="668" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="43" width="613" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="43" width="97" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="43" width="202" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="43" width="222" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="43" width="57" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-id-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="70" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-id-1" value="id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="70" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="70" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="70" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="96" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket-0" value="UQ" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="96" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket-1" value="ticket" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="96" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket-2" value="CHAR(36)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="96" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="96" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket_code-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="122" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket_code-1" value="ticket_code" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="122" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket_code-2" value="VARCHAR(11)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="122" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-ticket_code-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="122" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-3" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="148" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_id-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="148" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_id-1" value="vehicle_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="148" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="148" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="148" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-plate-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="174" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-plate-1" value="plate" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="174" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-plate-2" value="VARCHAR(12)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="174" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-plate-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="174" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-5" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="200" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_type-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="200" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_type-1" value="vehicle_type" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="200" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_type-2" value="VARCHAR(40)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="200" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-vehicle_type-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="200" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_id-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="226" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_id-1" value="area_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="226" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="226" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="226" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-7" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="252" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_name-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="252" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_name-1" value="area_name" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="252" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_name-2" value="VARCHAR(100)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="252" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-area_name-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="252" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_by-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="278" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_by-1" value="entry_by" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="278" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_by-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="278" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_by-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="278" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-9" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="304" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_at-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="304" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_at-1" value="entry_at" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="304" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_at-2" value="DATETIME(3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="304" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-entry_at-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="304" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-hourly_rate-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="330" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-hourly_rate-1" value="hourly_rate" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="330" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-hourly_rate-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="330" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-hourly_rate-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="330" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-11" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="356" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-status-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="356" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-status-1" value="status" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="356" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-status-2" value="ENUM('MASUK','KELUAR')" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="356" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-status-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="356" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_vehicle_id-0" value="UQ · GEN" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="382" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_vehicle_id-1" value="active_vehicle_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="382" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_vehicle_id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="382" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_vehicle_id-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="382" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-13" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="408" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_ticket_code-0" value="UQ · GEN" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="408" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_ticket_code-1" value="active_ticket_code" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="408" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_ticket_code-2" value="VARCHAR(11)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="408" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-active_ticket_code-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="408" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quote_id-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="434" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quote_id-1" value="quote_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="434" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quote_id-2" value="CHAR(36)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="434" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quote_id-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="434" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-15" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="460" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quoted_at-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="460" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quoted_at-1" value="quoted_at" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="460" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quoted_at-2" value="DATETIME(3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="460" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-quoted_at-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="460" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_by-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="486" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_by-1" value="exit_by" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="486" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_by-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="486" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_by-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="486" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-17" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="512" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_at-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="512" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_at-1" value="exit_at" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="512" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_at-2" value="DATETIME(3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="512" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-exit_at-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="512" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-duration_seconds-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="538" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-duration_seconds-1" value="duration_seconds" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="538" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-duration_seconds-2" value="BIGINT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="538" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-duration_seconds-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="538" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-19" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="564" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-billed_hours-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="564" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-billed_hours-1" value="billed_hours" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="564" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-billed_hours-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="564" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-billed_hours-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="564" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-fee-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="590" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-fee-1" value="fee" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="590" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-fee-2" value="BIGINT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="590" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-fee-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="590" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-line-21" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="1" y="616" width="613" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-cash_received-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="616" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-cash_received-1" value="cash_received" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="616" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-cash_received-2" value="BIGINT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="616" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-cash_received-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="616" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-change_due-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="14" y="642" width="97" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-change_due-1" value="change_due" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="115" y="642" width="202" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-change_due-2" value="BIGINT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="321" y="642" width="222" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="parking_transactions-column-change_due-3" value="Ya" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="parking_transactions" connectable="0">
+          <mxGeometry x="550" y="642" width="57" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates" value="rates" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="583" y="156" width="500" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-vehicle_type-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-vehicle_type-1" value="vehicle_type" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-vehicle_type-2" value="VARCHAR(40)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-vehicle_type-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-hourly_rate-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-hourly_rate-1" value="hourly_rate" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-hourly_rate-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-hourly_rate-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-active-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-active-1" value="active" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-active-2" value="TINYINT(1)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="rates-column-active-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rates" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions" value="sessions" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="447" width="500" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-token_hash-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-token_hash-1" value="token_hash" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-token_hash-2" value="CHAR(64)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-token_hash-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-user_id-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-user_id-1" value="user_id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-user_id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-user_id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-expires_at-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-expires_at-1" value="expires_at" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-expires_at-2" value="DATETIME(3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="sessions-column-expires_at-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="sessions" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users" value="users" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="156" width="500" height="269" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-id-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-id-1" value="id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-username-0" value="UQ" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-username-1" value="username" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-username-2" value="VARCHAR(50)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-username-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-password_hash-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-password_hash-1" value="password_hash" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-password_hash-2" value="VARCHAR(255)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-password_hash-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-line-3" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="1" y="148" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-role-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="148" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-role-1" value="role" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="148" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-role-2" value="ENUM¹" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="148" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-role-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="148" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-active-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="174" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-active-1" value="active" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="174" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-active-2" value="TINYINT(1)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="174" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-active-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="174" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-line-5" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="1" y="200" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-created_at-0" value="" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="200" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-created_at-1" value="created_at" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="103" y="200" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-created_at-2" value="DATETIME(3)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="258" y="200" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-column-created_at-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="441" y="200" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="users-role-enum" value="¹ role: ENUM('petugas_masuk','petugas_keluar',&#xa;                 'admin','owner')" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=14;fontColor=#40566E;fontStyle=0;" vertex="1" parent="users" connectable="0">
+          <mxGeometry x="14" y="229" width="472" height="37" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles" value="vehicles" style="swimlane;horizontal=1;startSize=43;swimlaneFillColor=#FFFFFF;fillColor=#12243A;strokeColor=#BAC9D7;fontColor=#FFFFFF;fontFamily=Consolas;fontSize=21;fontStyle=1;align=left;spacingLeft=16;spacing=0;horizontalStack=0;collapsible=0;rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="583" y="333" width="500" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-head" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=none;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="1" y="43" width="498" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-heading-0" value="Kunci" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="14" y="43" width="85" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-heading-1" value="Kolom" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="103" y="43" width="150" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-heading-2" value="Tipe MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="258" y="43" width="178" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-heading-3" value="NULL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=15;fontColor=#40566E;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="441" y="43" width="48" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-id-0" value="PK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="14" y="70" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-id-1" value="id" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="103" y="70" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-id-2" value="INT UNSIGNED" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="258" y="70" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-id-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="441" y="70" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-line-1" value="" style="rounded=0;html=1;fillColor=#F7F9FC;strokeColor=none;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="1" y="96" width="498" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-plate-0" value="UQ" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="14" y="96" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-plate-1" value="plate" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="103" y="96" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-plate-2" value="VARCHAR(12)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="258" y="96" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-plate-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="441" y="96" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-vehicle_type-0" value="FK" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#174F80;fontStyle=1;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="14" y="122" width="85" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-vehicle_type-1" value="vehicle_type" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="103" y="122" width="150" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-vehicle_type-2" value="VARCHAR(40)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Consolas;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="258" y="122" width="178" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="vehicles-column-vehicle_type-3" value="—" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="vehicles" connectable="0">
+          <mxGeometry x="441" y="122" width="48" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="defaults" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=#BAC9D7;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="55" y="875" width="500" height="126" as="geometry"/>
+        </mxCell>
+        <mxCell id="defaults-title" value="Default" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=18;fontColor=#174F80;fontStyle=1;" vertex="1" parent="defaults" connectable="0">
+          <mxGeometry x="16" y="8" width="468" height="29" as="geometry"/>
+        </mxCell>
+        <mxCell id="defaults-copy" value="active = 1, occupied = 0, status = MASUK.&#xa;created_at pada users dan activity_logs memakai&#xa;CURRENT_TIMESTAMP(3)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="defaults" connectable="0">
+          <mxGeometry x="16" y="44" width="468" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="rules" value="" style="rounded=0;html=1;fillColor=#F1F5F9;strokeColor=#BAC9D7;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1111" y="852" width="615" height="149" as="geometry"/>
+        </mxCell>
+        <mxCell id="rules-title" value="Batasan di MySQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=18;fontColor=#174F80;fontStyle=1;" vertex="1" parent="rules" connectable="0">
+          <mxGeometry x="16" y="8" width="583" height="29" as="geometry"/>
+        </mxCell>
+        <mxCell id="rules-copy" value="parking_areas memeriksa capacity &gt; 0 dan occupied ≤ capacity.&#xa;rates memeriksa hourly_rate &gt; 0.&#xa;parking_transactions memeriksa kelengkapan estimasi dan pelunasan.&#xa;Kedua kolom GEN bernilai NULL saat KELUAR dan memiliki indeks unik." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacing=0;overflow=hidden;fontFamily=Arial;fontSize=16;fontColor=#12243A;fontStyle=0;" vertex="1" parent="rules" connectable="0">
+          <mxGeometry x="16" y="44" width="583" height="97" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
 </mxfile>

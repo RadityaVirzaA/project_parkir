@@ -86,7 +86,9 @@ Pada respons log, next_before adalah ID string untuk halaman berikutnya atau nul
 | 404 | NOT_FOUND | Endpoint atau data tidak ditemukan |
 | 409 | DUPLICATE / DATA_IN_USE / CAPACITY_TOO_SMALL | Konflik data |
 | 413 / 415 | INTERNAL_ERROR | Body JSON di atas 32 KB atau encoding JSON tidak didukung |
+| 429 | LOGIN_THROTTLED | Batas percobaan masuk alamat koneksi tercapai. Ikuti header `Retry-After` sebelum mencoba kembali. |
 | 500 | INTERNAL_ERROR | Penyimpanan/layanan gagal; jangan menganggap operasi pasti belum terjadi |
+| 503 | DATABASE_UNAVAILABLE | Pemeriksaan koneksi database pada `GET /health` gagal. |
 
 Frontend harus menghapus token setelah logout/401, membatasi tampilan menu sesuai role, dan tetap mengandalkan validasi server.
 
@@ -98,8 +100,10 @@ Kolom Request berisi JSON kecuali parameter path/query yang disebutkan. Dua endp
 |---|---|---|---|
 | GET | /parkir/jenis | petugas_masuk | Tanpa body. Jenis yang memiliki tarif aktif |
 | POST | /parkir/masuk | petugas_masuk | **Kunci** dan {"plate":"B 1234 CD","vehicle_type":"motor","area_id":1} |
+| GET | /parkir/cari | petugas_keluar | Tepat satu query `code` atau `plate`. Mengambil transaksi aktif. |
+| GET | /parkir/riwayat-tiket | petugas_masuk, petugas_keluar | Query `code` wajib, `page` dan `limit` opsional. |
 | GET | /parkir/tiket/:ticket | petugas_masuk, petugas_keluar | Nomor tiket pada path, tanpa body |
-| POST | /parkir/:id/estimasi-keluar | petugas_keluar | {"plate":"B 1234 CD"} dari kendaraan fisik |
+| POST | /parkir/:id/estimasi-keluar | petugas_keluar | {"plate":"B 1234 CD"} dari kendaraan fisik. `entry_at` opsional, kirim saat mengonfirmasi pencarian kode pendek. |
 | DELETE | /parkir/:id/estimasi-keluar/:quote | petugas_keluar | ID estimasi yang hendak dibatalkan, tanpa body |
 | POST | /parkir/:id/keluar | petugas_keluar | **Kunci** dan {"quote_id":"UUID-estimasi","cash_received":5000} |
 | GET | /parkir/:id/struk | petugas_keluar | ID transaksi, tanpa body |
@@ -111,13 +115,23 @@ Kolom Request berisi JSON kecuali parameter path/query yang disebutkan. Dua endp
 | POST | /admin/kendaraan | admin | {"plate":"B 1234 CD","vehicle_type":"motor"} (keduanya wajib) |
 | PATCH | /admin/kendaraan/:id | admin | {"plate":"B1234CE","vehicle_type":"motor"} (minimal satu field) |
 | DELETE | /admin/kendaraan/:id | admin | ID kendaraan pada path, tanpa body |
+| GET | /admin/riwayat | admin | Opsional `plate` atau `code`, `status` (MASUK/KELUAR), `page` dan `limit`. |
 | GET | /laporan/pendapatan | owner | Query mulai dan akhir, keduanya YYYY-MM-DD. Query opsional page dan limit |
 
 Path :ticket memakai nomor tiket UUID, sedangkan :id memakai ID numerik. Waktu API berbentuk ISO UTC. Tanggal laporan menggunakan WIB (Asia/Jakarta), dengan kedua tanggal termasuk dalam rentang. Filter memakai exit_at, yaitu waktu server ketika transaksi keluar disimpan. Biaya memakai quoted_at. Halaman dimulai dari 1, limit default 50 dan maksimum 100. Gunakan total_revenue dari server untuk seluruh rentang, termasuk transaksi di luar halaman saat ini.
 
+## Kode tiket dan pencarian Phase 8.1
+
+- Transaksi baru menyimpan `ticket_code` dengan prefiks tetap satu hingga delapan huruf dan dua digit `01` hingga kapasitas tiap area. Jika Area A dan Area B masing-masing berkapasitas 25, keduanya memakai rentang `A-01`–`A-25` dan `B-01`–`B-25` secara independen. Pelunasan melepaskan kode pada area transaksi. `ticket` (UUID) dan `id` tetap menjadi identitas permanen. `ticket_code` untuk transaksi sebelum migrasi bernilai `null`, termasuk pada percobaan ulang dengan kunci lama.
+- `GET /parkir/cari?code=A-01` dan `GET /parkir/cari?plate=B%201234%20CD` mengembalikan satu objek tiket aktif. Kode dinormalisasi ke huruf kapital dan plat mengikuti aturan normalisasi proyek. Hasil kosong mengembalikan `404 ACTIVE_TICKET_NOT_FOUND`. Pencarian aktif tidak memilih riwayat lama.
+- Setelah pencarian kode pendek, petugas mencocokkan waktu masuk dengan tiket dan memverifikasi plat fisik sebelum estimasi. Jika `entry_at` dikirim, server memeriksa waktu itu pada ID transaksi yang dikunci. Waktu berbeda menghasilkan `409 ENTRY_TIME_MISMATCH`. Ketika penyimpanan pembayaran perlu diperiksa ulang, gunakan UUID tiket yang sudah dipilih. Kode pendek dapat dipakai lagi oleh kendaraan berikutnya.
+- `GET /parkir/riwayat-tiket?code=A-01&page=1&limit=25` menampilkan objek tiket yang cocok, termasuk transaksi aktif dan selesai, dalam respons `{data,count,page,limit}`. Pilih baris dengan memeriksa plat, waktu, dan status. Untuk membaca struk gunakan `GET /parkir/:id/struk` dengan ID transaksi terpilih. UUID dari tiket lama masih dapat dibuka langsung lewat `GET /parkir/tiket/:ticket`.
+- `GET /admin/riwayat` hanya untuk Admin. Filter plat memakai kecocokan persis. Kode bisa mengembalikan beberapa baris. Respons `{data,count,page,limit}` memuat `id,ticket_code,plate,vehicle_type,area_name,entry_at,exit_at,status,fee`. Kedua daftar riwayat diurutkan berdasarkan `entry_at` dan `id` terbaru. Daftar tidak menawarkan perubahan transaksi.
+- Objek tiket, struk, dan setiap transaksi pada rekap Owner menyertakan `ticket_code`. Respons area menyertakan `ticket_prefix`. Tambah atau ubah kapasitas area menerima 1–99. Pengurangan di bawah nomor aktif menghasilkan `409 TICKET_NUMBER_IN_USE`. Pengurangan di bawah keterisian tetap menghasilkan `409 CAPACITY_TOO_SMALL`. Konfigurasi lama di atas 99 perlu ditinjau sebelum migrasi. Endpoint masuk mengembalikan `409 AREA_CAPACITY_UNSUPPORTED` jika konfigurasi seperti itu masih ada.
+
 Contoh POST /parkir/masuk (201), serta bentuk GET tiket (200) sebelum estimasi:
 
-    {"data":{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","hourly_rate":2000,"status":"MASUK","quoted_at":null,"exit_at":null,"duration_seconds":null,"billed_hours":null,"fee":null,"cash_received":null,"change_due":null}}
+    {"data":{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","ticket_code":"A-08","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","hourly_rate":2000,"status":"MASUK","quoted_at":null,"exit_at":null,"duration_seconds":null,"billed_hours":null,"fee":null,"cash_received":null,"change_due":null}}
 
 Contoh POST /parkir/8/estimasi-keluar (200):
 
@@ -127,7 +141,7 @@ Pembatalan estimasi berhasil (204) tanpa body. Pembatalan ulang saat belum ada e
 
 Contoh POST /parkir/8/keluar (200) dan GET /parkir/8/struk (200):
 
-    {"data":{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","hourly_rate":2000,"status":"KELUAR","quoted_at":"2026-11-23T17:45:00.000Z","exit_at":"2026-11-23T17:48:00.000Z","duration_seconds":"4500","billed_hours":2,"fee":"4000","cash_received":"5000","change_due":"1000"}}
+    {"data":{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","ticket_code":"A-08","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","hourly_rate":2000,"status":"KELUAR","quoted_at":"2026-11-23T17:45:00.000Z","exit_at":"2026-11-23T17:48:00.000Z","duration_seconds":"4500","billed_hours":2,"fee":"4000","cash_received":"5000","change_due":"1000"}}
 
 Pada objek tiket dan struk, duration_seconds, fee, cash_received, dan change_due dikirim sebagai string desimal atau null. Objek estimasi memakai angka untuk fee dan duration_seconds.
 
@@ -149,17 +163,17 @@ Pembuatan dan penghapusan yang berhasil tercatat pada log Admin sebagai `VEHICLE
 
 Contoh GET /laporan/pendapatan?mulai=2026-11-24&akhir=2026-11-24 (200):
 
-    {"data":{"mulai":"2026-11-24","akhir":"2026-11-24","timezone":"Asia/Jakarta","page":1,"limit":50,"count":1,"total_revenue":"4000","transactions":[{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","exit_at":"2026-11-23T17:48:00.000Z","fee":"4000"}]}}
+    {"data":{"mulai":"2026-11-24","akhir":"2026-11-24","timezone":"Asia/Jakarta","page":1,"limit":50,"count":1,"total_revenue":"4000","transactions":[{"id":8,"ticket":"f7aaa2e4-b6fd-406c-a6df-3b9533ccee04","ticket_code":"A-08","plate":"B1234CD","vehicle_type":"motor","area_id":1,"area_name":"Area A","entry_at":"2026-11-23T16:30:00.000Z","exit_at":"2026-11-23T17:48:00.000Z","fee":"4000"}]}}
 
 ### Integrasi tombol dan retry
 
 1. **Masuk.** Ambil area aktif dan jenis kendaraan. Buat UUID sebagai kunci ketika petugas mulai satu pencatatan masuk. Pertahankan kunci dan payload bila respons terputus, lalu kirim kembali untuk mengambil hasil operasi lama. Cetak tiket setelah 201. Cetak ulang lewat GET tiket.
-2. **Verifikasi keluar.** Cari nomor tiket. Jika MASUK, cocokkan kendaraan dan kirim plat fisik ke POST estimasi. Tampilkan fee, lalu simpan quote_id selama proses pembayaran. Jika KELUAR, tampilkan struk.
+2. **Verifikasi keluar.** Cari tiket aktif lewat kode pendek atau plat. UUID lama tetap dapat dipakai. Cocokkan waktu masuk saat mencari kode dan kirim plat fisik ke POST estimasi. Tampilkan fee, lalu simpan quote_id selama proses pembayaran. Untuk tiket KELUAR, ambil struk berdasarkan ID dari UUID atau pilihan eksplisit di riwayat.
 3. **Bayar atau batal.** Setelah menerima tunai, konfirmasi quote_id dan cash_received dengan UUID baru. Jika kurang, terima kekurangan sesuai proses fisik lalu kirim total tunai dengan kunci baru. Jika proses dibatalkan sebelum uang diterima, panggil DELETE estimasi. POST estimasi berikutnya menghitung ulang biaya. Tiket tetap aktif sampai pelunasan tersimpan.
 4. **Respons keluar tidak pasti.** Pertahankan quote_id, nominal, dan kunci. Cek GET tiket. Jika KELUAR, ambil struk. Jika MASUK, ulangi POST konfirmasi dengan payload dan kunci yang sama. Jangan menerima uang lagi. Setelah berhasil, cetak struk dan buka pintu secara manual. Menonaktifkan tombol selama request membantu mencegah klik ganda.
 5. Kunci berlaku per akun dan operasi. Panjang 8–100 karakter dengan huruf, angka, garis bawah, atau tanda hubung. Pengulangan sukses dengan input yang sama mengembalikan respons awal, bahkan jika status tiket sudah berubah. Input berbeda dengan kunci yang sudah berhasil menghasilkan 409. Operasi yang gagal sebelum commit tidak menyimpan keberhasilan.
 
-#Pada respons log, next_before adalah ID string untuk halaman berikutnya atau null. Kirim kembali nilainya sebagai query before.
+Pada respons log, `next_before` adalah ID string untuk halaman berikutnya atau `null`. Kirim kembali nilainya sebagai query `before`.
 
 ## Error khusus parkir
 

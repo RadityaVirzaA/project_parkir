@@ -1,5 +1,11 @@
 ﻿# Hasil pengujian backend parkir
 
+Audit terakhir menggunakan MySQL 8.4.13 dan mencakup browser yang terhubung langsung ke backend. Lihat [hasil Phase 10](FINAL-TESTING.md) untuk angka regresi dan cakupan terbaru.
+
+Phase 8.1 diverifikasi pada MySQL Community Server 8.4.13. Suite backend menghasilkan **36 lulus, 0 gagal, 0 dilewati**, termasuk uji alokasi penuh, konkurensi, checkout, migrasi legacy, dan riwayat. Chrome dan frontend juga diuji terhadap backend asli di instance terpisah. [Bukti Phase 8.1](../frontend-design/PROGRESS.md#phase-81--revisi-operasional)
+
+## Catatan pengujian sebelumnya
+
 Pengujian ulang saat finalisasi diagram dan audit sebelum GitHub dengan npm test pada Node.js v25.2.1 dan instance sementara MariaDB 10.4.32 (InnoDB) menghasilkan **21 lulus, 0 gagal, 0 dilewati**. Server database berjalan di loopback dengan data uji terpisah dari data XAMPP.
 
 | Pengujian | Cakupan |
@@ -11,4 +17,4 @@ Pengujian ulang saat finalisasi diagram dan audit sebelum GitHub dengan npm test
 
 Pesan Request gagal dengan ER_SIGNAL_EXCEPTION dan Error berasal dari simulasi kegagalan penyimpanan. Assertion memastikan operasi tersebut dibatalkan.
 
-Server Oracle MySQL tidak tersedia saat pemeriksaan. Impor skema, penguncian baris, indeks unik, serta rollback sudah teruji pada MariaDB. Pengujian sifat tersebut pada Oracle MySQL 8 masih tertunda. Suite integrasi yang sama dapat dijalankan pada MySQL menggunakan konfigurasi di [README](../README.md). Tanpa konfigurasi database, npm test menjalankan 20 tes dan melewati suite integrasi.
+Pada pemeriksaan lama tersebut, impor skema, penguncian baris, indeks unik, dan rollback dijalankan di MariaDB. Pemeriksaan Phase 8.1 dan Phase 10 memakai MySQL Community Server 8.4.13. Jalankan suite dengan konfigurasi uji terisolasi di [README](../README.md).

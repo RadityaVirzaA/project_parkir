@@ -1,63 +1,75 @@
-# ERD Backend Aplikasi Parkir
+# ERD RUANG.
 
-## Sumber dan cakupan
+[Berkas Draw.io](ERD.drawio) memiliki dua halaman. **Relasi Crow’s Foot** menampilkan kedelapan tabel dan sembilan foreign key untuk presentasi. **Struktur Fisik** memuat seluruh kolom, tipe MySQL, kunci, dan kolom yang boleh bernilai `NULL`. Tersedia [PNG relasi](ERD.png) dan [PNG struktur fisik](ERD-DETAIL.png).
 
-ERD dibuat dari berkas [`database.sql`](../database.sql) pada repository ini, **bukan menyalin diagram contoh soal**. Buka [`ERD.drawio`](ERD.drawio) di [diagrams.net](https://app.diagrams.net/) untuk mengedit. Diagram berisi dua halaman: **Relasi - Overview** (kardinalitas dan arah hubungan) dan **Detail - Semua Kolom** (seluruh kolom, tipe data, serta penanda kunci). Kode backend, `database.sql`, dan data database lokal tidak diubah oleh pembuatan dokumentasi ini.
+## Entitas
 
-**Legenda:** PK = primary key (kunci utama); FK = foreign key (kunci tamu); UQ = unique; PK* = bagian dari primary key gabungan. Kardinalitas `1 — 0..N` menunjukkan satu baris induk bisa direferensikan nol atau banyak baris anak. Untuk hubungan `entry_by` dan `exit_by`, keduanya berasal dari tabel `users` tetapi melaksanakan fungsi berbeda. `exit_by` boleh NULL sebelum pembayaran selesai.
-
-## Fungsi setiap tabel
-
-| Tabel | Primary key | Fungsi utama |
+| Tabel | Primary key | Fungsi |
 |---|---|---|
-| `users` | `id` | Akun Admin, Petugas Masuk, Petugas Keluar, Owner; username unik, hash password, role, status aktif |
-| `sessions` | `token_hash` | Sesi login dengan token yang disimpan dalam bentuk hash, pemilik sesi, dan waktu kedaluwarsa |
-| `parking_areas` | `id` | Nama area, kapasitas, jumlah terisi, status aktif |
-| `activity_logs` | `id` | Catatan tindakan pengguna dan rincian aktivitas dalam kolom JSON |
-| `rates` | `vehicle_type` | Tarif parkir per jam berdasarkan jenis kendaraan (misalnya motor/mobil) |
-| `vehicles` | `id` | Kendaraan berdasarkan plat unik dan jenis kendaraan |
-| `parking_transactions` | `id` | Riwayat kendaraan masuk/keluar, tiket, petugas, durasi, tarif historis, estimasi, tunai, dan kembalian |
-| `parking_requests` | (`user_id`, `operation`, `request_key`) | Rekam permintaan idempotensi untuk mencegah efek ganda saat permintaan masuk/keluar diulang |
+| `users` | `id` | Akun Admin, Petugas Masuk, Petugas Keluar, dan Owner. Menyimpan username unik, hash password, peran, dan status aktif. |
+| `sessions` | `token_hash` | Sesi login beserta akun pemilik dan waktu kedaluwarsa. Logout menghapus sesi. |
+| `activity_logs` | `id` | Jejak tindakan pengguna, waktu, identitas objek yang dicatat, dan detail JSON. |
+| `parking_requests` | `(user_id, operation, request_key)` | Menyimpan hash payload dan hasil operasi masuk atau keluar agar percobaan ulang dengan kunci dan payload yang sama memakai hasil tersimpan. |
+| `parking_areas` | `id` | Nama, prefiks kode tiket, kapasitas, jumlah kendaraan yang sedang parkir, dan status aktif area. |
+| `rates` | `vehicle_type` | Tarif per jam untuk setiap jenis kendaraan, beserta status aktif tarif. |
+| `vehicles` | `id` | Identitas kendaraan yang dipakai lintas kunjungan. Plat saat ini unik dan jenis kendaraan merujuk pada tarif. |
+| `parking_transactions` | `id` | Satu kunjungan kendaraan sejak masuk sampai pelunasan. Menyimpan identitas tiket, petugas, data saat masuk, estimasi, dan pembayaran. |
 
-## Relasi foreign key (sembilan hubungan)
+Pengendara dan Sistem adalah aktor swimlane. Empat peran akun tetap disimpan dalam satu tabel `users`. Parkir dan pembayaran dilakukan manual.
 
-| Induk | Anak | Kolom di anak | Keterangan |
-|---|---|---|---|
-| `users.id` | `sessions` | `user_id` | 1 ke 0..N; `ON DELETE CASCADE` |
-| `users.id` | `activity_logs` | `user_id` | 1 ke 0..N |
-| `users.id` | `parking_requests` | `user_id` | 1 ke 0..N; juga komponen PK gabungan |
-| `rates.vehicle_type` | `vehicles` | `vehicle_type` | 1 ke 0..N |
-| `rates.vehicle_type` | `parking_transactions` | `vehicle_type` | 1 ke 0..N |
-| `vehicles.id` | `parking_transactions` | `vehicle_id` | 1 ke 0..N dalam sejarah; maksimum satu transaksi aktif per kendaraan |
-| `parking_areas.id` | `parking_transactions` | `area_id` | 1 ke 0..N |
-| `users.id` | `parking_transactions` | `entry_by` | 1 ke 0..N; petugas masuk |
-| `users.id` | `parking_transactions` | `exit_by` | 1 ke 0..N; petugas keluar, nullable |
+## Relasi dan kardinalitas
 
-**Penting:** `parking_transactions.plate`, `area_name`, dan `hourly_rate` adalah snapshot yang disimpan ketika transaksi dibuat. Tidak ada foreign key dari `plate` ke `vehicles.plate` maupun dari `area_name` ke `parking_areas.name`. Perbedaan ini disengaja agar histori tetap merekam nilai pada waktu masuk.
+Setiap induk dapat memiliki **0..N** anak. Kolom “Induk per anak” dibaca dari sisi sebaliknya. Angka **1** berarti FK wajib terisi. **0..1** berarti FK boleh `NULL`. Kaki gagak dengan lingkaran menandai **0..N**.
 
-## Aturan integritas yang relevan
+| Induk | Foreign key di anak | Induk per anak | Arti |
+|---|---|---:|---|
+| `users.id` | `sessions.user_id` | 1 | Setiap sesi milik satu akun. Penghapusan akun menghapus sesinya lewat `ON DELETE CASCADE`. |
+| `users.id` | `activity_logs.user_id` | 1 | Setiap log memiliki satu akun pelaku. |
+| `users.id` | `parking_requests.user_id` | 1 | Setiap rekaman percobaan ulang terikat pada satu akun. FK ini juga bagian dari PK gabungan. |
+| `rates.vehicle_type` | `vehicles.vehicle_type` | 1 | Setiap kendaraan mempunyai satu jenis yang terdaftar pada tarif. |
+| `rates.vehicle_type` | `parking_transactions.vehicle_type` | 1 | Setiap transaksi merujuk jenis tarif yang digunakan saat masuk. Nominal per jam disalin ke transaksi. |
+| `vehicles.id` | `parking_transactions.vehicle_id` | 1 | Setiap transaksi milik satu kendaraan. Satu kendaraan dapat muncul berkali-kali dalam riwayat dan paling banyak sekali dalam transaksi aktif. |
+| `parking_areas.id` | `parking_transactions.area_id` | 1 | Setiap transaksi tercatat pada satu area. |
+| `users.id` | `parking_transactions.entry_by` | 1 | Setiap transaksi mencatat akun Petugas Masuk. |
+| `users.id` | `parking_transactions.exit_by` | 0..1 | Transaksi `MASUK` belum mencatat petugas keluar. Transaksi `KELUAR` wajib mencatat satu akun Petugas Keluar. |
 
-- `parking_areas`: `capacity > 0` dan `occupied <= capacity`. Kapasitas aktual **Area A = 50** adalah data yang telah diubah melalui API pada database lokal, **bukan nilai default yang ditanam dalam `database.sql`**. Berkas skema hanya membuat struktur tabel, tidak melakukan INSERT area atau tarif.
-- `rates`: `hourly_rate > 0`.
-- `parking_transactions`: `status` `MASUK` atau `KELUAR`; estimasi `quote_id/quoted_at/duration_seconds/billed_hours/fee` harus konsisten menurut CHECK; pada status `KELUAR` data pelunasan lengkap, `cash_received >= fee`, dan `cash_received = fee + change_due`.
-- `parking_transactions.active_vehicle_id` adalah kolom GENERATED yang berisi `vehicle_id` hanya selama status `MASUK`, dan NULL setelah `KELUAR`. Indeks unik `one_active_vehicle` mencegah dua transaksi aktif untuk kendaraan yang sama.
-- `parking_requests`: kunci gabungan membatasi satu hasil per pengguna, operasi, dan kunci permintaan. Ini membantu retry aman.
-- Kolom `active` pada master data menunjukkan penonaktifan; bukan penghapusan fisik.
+FK selain sesi menggunakan aksi bawaan `NO ACTION` saat induk dihapus. Aksi update seluruh FK adalah `NO ACTION`. Backend menerapkan pemisahan peran petugas, sementara kedua FK petugas merujuk ke `users.id`. API mengizinkan penghapusan fisik master yang memenuhi pengaman. Contohnya, kendaraan dengan riwayat dan area yang masih terisi atau dirujuk transaksi dipertahankan. [Kontrak API](API.md#penghapusan-user-tarif-dan-area)
 
-## Hubungan dengan skema dan persyaratan P2-SPK
+`parking_transactions.plate`, `area_name`, dan `hourly_rate` menyimpan nilai saat masuk. Kolom ini tetap merekam kondisi awal ketika master dikoreksi. `activity_logs.entity_id` menyimpan identitas objek dalam teks dan `parking_requests.result` menyimpan hasil sebagai JSON. Keduanya tidak mendefinisikan FK ke transaksi.
 
-Dokumen P2-SPK menampilkan **enam tabel contoh**: kendaraan, transaksi, tarif, user, area parkir, dan log aktivitas. Implementasi backend mempertahankan keenam konsep itu dengan nama tabel/kolom yang disesuaikan, serta menambah `sessions` dan `parking_requests` sehingga menjadi **delapan tabel**. Tabel tambahan membantu manajemen sesi dan pencegahan pencatatan/pembayaran ganda.
+## Identitas transaksi dan kode pakai ulang
 
-Perbedaan lain yang perlu dicatat saat presentasi:
+| Kolom | Makna |
+|---|---|
+| `vehicles.id` | ID numerik permanen untuk baris kendaraan. Koreksi plat atau jenis mempertahankan ID tersebut. |
+| `parking_transactions.id` | ID numerik permanen untuk satu kunjungan. Dipakai pada endpoint `:id` untuk estimasi, pelunasan, dan struk. |
+| `parking_transactions.ticket` | UUID unik yang tetap terikat pada satu transaksi. Bisa dipakai untuk membuka tiket lama melalui endpoint `:ticket`. |
+| `parking_transactions.ticket_code` | Kode operasional yang dicetak. Setiap area memiliki prefiks tetap dan alokasi sendiri, dari nomor `01` sampai kapasitas area. Contohnya, Area A dan Area B masing-masing berkapasitas 25 sehingga memiliki rentang `A-01`–`A-25` dan `B-01`–`B-25`. Transaksi sebelum migrasi dapat memiliki `NULL`. |
+| `parking_transactions.quote_id` | UUID estimasi pembayaran dalam baris transaksi. Dapat dikosongkan lewat pembatalan selama transaksi masih `MASUK`, lalu dibuat ulang saat estimasi berikutnya. |
 
-1. P2-SPK menyebut **tiga level pengguna**: Admin, Petugas, dan Owner. Backend memakai empat role akun (`admin`, `petugas_masuk`, `petugas_keluar`, `owner`). Dua role petugas memisahkan tugas operasional dalam **satu level Petugas**; Pengendara dan Sistem pada swimlane bukan akun login.
-2. Skema contoh menyertakan atribut detail kendaraan seperti warna dan pemilik, sedangkan skema yang berjalan menyimpan plat dan jenis kendaraan. **Kesesuaian atribut dengan gambar soal perlu dikonfirmasi guru/penguji**; jangan klaim otomatis identik.
-3. Dokumen P2-SPK mensyaratkan CRUD User/Tarif/Area/Kendaraan. Backend memakai penonaktifan untuk sejumlah master data dan koreksi kendaraan lewat Admin. **Ini masih harus dievaluasi terhadap definisi CRUD penguji**, bukan dianggap selesai hanya karena ERD sudah ada.
-4. Selain ERD, P2-SPK juga meminta diagram atau pseudocode login, transaksi, cetak struk; dokumentasi input–proses–output tiap modul; catatan debugging; dan laporan evaluasi singkat. Berkas ERD ini **hanya memenuhi bagian desain database** dari berkas tersebut.
+1. **Masuk.** Backend mengunci area, memilih nomor bebas terkecil dari `01` sampai kapasitas, lalu menyimpan kode bersama transaksi, keterisian, log, dan hasil permintaan. Prefiks area ditetapkan saat pembuatan area, migrasi, atau alokasi pertama jika masih kosong. Perubahan nama mempertahankan prefiks. Nomor kode tidak menunjukkan petak fisik.
+2. **Aktif.** Kolom turunan `active_vehicle_id` berisi `vehicle_id` ketika `MASUK`. Kolom turunan `active_ticket_code` berisi `ticket_code` ketika `MASUK`. Indeks unik `one_active_vehicle` dan `one_active_ticket_code` membatasi masing-masing nilai aktif non-`NULL` di seluruh tabel. Tiket lama berkode `NULL` tetap menghitung keterisian dan dapat dicari lewat plat atau UUID.
+3. **Keluar.** Backend mengunci transaksi dan mengonfirmasi estimasi serta kecukupan uang tunai. Pelunasan menyimpan status `KELUAR`, petugas, waktu, tunai, dan kembalian secara atomik bersama keterisian area transaksi, log, dan hasil permintaan. Kedua kolom turunan menjadi `NULL`, sehingga kode dapat dipakai ulang di area yang sama setelah commit. Pembatalan estimasi mempertahankan status `MASUK` dan kepemilikan kode aktif.
+4. **Riwayat.** Kode lama tetap tersimpan pada baris asal. Kode yang sama bisa mengembalikan beberapa transaksi dengan plat, waktu masuk, dan status berbeda. Verifikasi plat dan waktu membantu petugas memilih baris yang benar. UUID tiket atau ID numerik transaksi yang dipilih tetap merujuk kunjungan yang sama. [Alur API](API.md#kode-tiket-dan-pencarian-phase-81)
 
-## Cara memeriksa
+Admin menambah area dan kapasitas melalui data master. Petugas Masuk mengambil daftar area aktif dari API. Keterisian, ketersediaan, dan nomor bebas dihitung untuk area masing-masing. [Verifikasi multi-area](REVIEW.md#verifikasi-multi-area)
 
-1. Buka `docs/ERD.drawio` di diagrams.net (File → Open From → Device setelah mengunduh dari GitHub).
-2. Periksa halaman **Relasi - Overview** untuk sembilan garis FK.
-3. Periksa halaman **Detail - Semua Kolom** untuk delapan tabel, tipe data, PK/FK/unique. Jika tabel berubah di `database.sql`, revisi ERD secara bersamaan.
-4. Cocokkan area/tarif yang ditampilkan aplikasi dengan isi database **saat berjalan**, sebab `database.sql` tidak mengisi data awal itu.
+## Laporan verifikasi Phase 8.3
+
+Audit pada skema lokal `parkir` di MySQL 8.4.13 menggunakan `SHOW CREATE TABLE` dan metadata baca-saja dari `INFORMATION_SCHEMA`. Struktur dicocokkan dengan [database.sql](../database.sql). Aturan alokasi, migrasi, verifikasi, pembayaran, dan pelaporan dicocokkan dengan [skrip migrasi](../scripts/migrate-phase-8.1.js), [catatan migrasi](MIGRASI-8.1.md), [backend parkir](../src/parking.js), [alokasi kode](../src/tickets.js), [pengelolaan data](../src/management.js), [API](API.md), dan [swimlane](../swimlane.drawio).
+
+| Pemeriksaan | Hasil terhadap MySQL lokal |
+|---|---|
+| Entitas, tipe, nilai default, dan optionality | 8 tabel InnoDB dan 55 kolom cocok. `BOOLEAN` di SQL tampil sebagai `TINYINT(1)` di MySQL. Lima kolom `id` memakai `AUTO_INCREMENT` pada `users`, `parking_areas`, `vehicles`, `parking_transactions`, dan `activity_logs`. Kolasi bawaan `utf8mb4_unicode_ci`, kolasi `ascii_bin` untuk plat, kode, UUID, dan kunci permintaan, serta `utf8mb4_bin` untuk `vehicle_type` cocok dengan DDL. |
+| PK dan FK | 8 PK, termasuk satu PK gabungan tiga kolom. Sembilan FK cocok dengan diagram. `exit_by` adalah satu-satunya FK nullable. |
+| Indeks unik selain PK | 7 cocok. `users.username`, `parking_areas.name`, `parking_areas.ticket_prefix`, `vehicles.plate`, `parking_transactions.ticket`, `one_active_vehicle`, dan `one_active_ticket_code`. |
+| Kolom turunan | 2 kolom `GENERATED ALWAYS ... STORED` cocok. Ekspresi bergantung pada status. `active_vehicle_id` dan `active_ticket_code` dapat bernilai `NULL`. |
+| CHECK area dan tarif | `capacity > 0`, `occupied <= capacity`, dan `hourly_rate > 0`. Batas kapasitas 99 dan penolakan penyusutan di bawah nomor kode aktif diterapkan backend. |
+| CHECK transaksi | Data estimasi seluruhnya kosong atau lengkap, dengan `billed_hours >= 1` jika lengkap. Pada `MASUK`, petugas keluar, waktu keluar, tunai, dan kembalian kosong. Pada `KELUAR`, estimasi dan data pelunasan lengkap, `cash_received >= fee`, serta `cash_received = fee + change_due`. Total 4 CHECK aktif di seluruh skema. |
+| Indeks pencarian | 5 indeks eksplisit nonunik cocok. `activity_logs.created_at`, `area_active_codes(area_id, status, ticket_code)`, `ticket_code_history(ticket_code, entry_at, id)`, `plate_history(plate, status, id)`, dan `report_exits(status, exit_at, id)`. MySQL membuat 7 indeks pendukung FK tambahan. |
+| Migrasi Phase 8.1 | Prefiks dan kedua kolom kode tiket tersedia. Indeks dan aturan `NULL` sesuai skema instalasi baru. Migrasi mengisi prefiks lama, sementara transaksi lama mempertahankan ID dan UUID serta dapat tetap berkode `NULL`. |
+| Swimlane dan API | Alokasi kode dilakukan saat masuk. Kode aktif dilepas setelah pelunasan. Riwayat dipilih dengan bantuan plat dan waktu, struk memakai ID transaksi, dan rekap Owner memakai waktu keluar dalam WIB. |
+
+Tidak ditemukan perbedaan skema material antara MySQL lokal dan `database.sql`. Audit membetulkan dokumentasi atas optionality petugas keluar, representasi kolom nullable, indeks, dan aturan penghapusan master. Untuk presentasi P2-SPK, enam konsep tabel dasar tetap terwakili. `sessions` dan `parking_requests` mendukung autentikasi dan percobaan ulang yang aman. Cakupan pemeriksaan P2-SPK dicatat terpisah. [Audit P2-SPK](AUDIT-P2-SPK.md)
+
+File Draw.io lulus validasi XML terhadap `mxfile.xsd`. Kesembilan konektor diperiksa terhadap FK dan optionality pada MySQL. Tidak ada entitas yang bertumpuk atau konektor yang berpotongan. Kedua halaman dirender dengan penampil Draw.io, diperiksa secara visual, lalu disimpan sebagai PNG 2×. [Referensi validasi Draw.io](https://www.drawio.com/docs/reference/diagram-generation/)

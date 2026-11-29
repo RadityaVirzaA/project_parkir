@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>RUANG. — Pratinjau desain</title>
+  <style>
+    :root {
+      --asphalt: #1B211E;
+      --concrete: #F4F3E8;
+      --surface: #FFFEF7;
+      --lime: #C8F36B;
+      --lime-hover: #D5F68F;
+      --lime-pressed: #B4E153;
+      --sage: #6B786A;
+      --muted: #536154;
+      --inverse-muted: #B8C1AE;
+      --divider: #CFD2C4;
+      --border: #747E73;
+      --focus: #255595;
+      --success: #205335;
+      --success-bg: #E5F1E7;
+      --warning: #684300;
+      --warning-bg: #FFF0D4;
+      --error: #862A23;
+      --error-bg: #FBE7E2;
+      --info: #254D72;
+      --info-bg: #E5EDF7;
+      --neutral: #354235;
+      --neutral-bg: #E4E7DE;
+      --display: "Space Grotesk", Bahnschrift, "Segoe UI", system-ui, sans-serif;
+      --body: Inter, "Segoe UI", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", Consolas, "Liberation Mono", ui-monospace, monospace;
+      --gutter: clamp(1rem, 4vw, 3.5rem);
+      --transition: 120ms ease-out;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      color: var(--asphalt);
+      background: var(--concrete);
+      font: 1rem/1.5 var(--body);
+    }
+    h1, h2, h3, p, dl, dd, figure { margin: 0; }
+    h1, h2, h3 { font-family: var(--display); font-weight: 700; }
+    button, input { font: inherit; color: inherit; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .wrap { width: min(83rem, calc(100% - 2 * var(--gutter))); margin-inline: auto; }
+    .skip-link {
+      position: absolute;
+      z-index: 2;
+      top: 0.75rem;
+      left: var(--gutter);
+      padding: 0.75rem;
+      transform: translateY(-200%);
+      background: var(--surface);
+    }
+    .skip-link:focus { transform: none; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      column-gap: 2rem;
+      min-height: 4.75rem;
+      padding-block: 0.5rem;
+    }
+    .masthead-title, .masthead nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+    }
+    .wordmark {
+      font: 700 1.75rem/1 var(--display);
+      letter-spacing: -0.055em;
+    }
+    .edition {
+      color: var(--muted);
+      border-inline-start: 1px solid var(--border);
+      padding-inline-start: 1.5rem;
+      font-size: 0.875rem;
+    }
+    .masthead nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .masthead nav a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+    main { padding-block-end: 5rem; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      border: 1px solid var(--asphalt);
+    }
+    .poster {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      gap: clamp(0.75rem, 2vw, 1.5rem);
+      min-height: 34rem;
+      padding: clamp(1.5rem, 4vw, 3.5rem);
+      padding-block-end: clamp(5rem, 9vw, 8rem);
+      border-inline-start: 0.5rem solid var(--lime);
+      color: var(--concrete);
+      background: var(--asphalt);
+      text-align: right;
+    }
+    .poster-kicker {
+      color: var(--inverse-muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: 0.075em;
+      text-transform: uppercase;
+    }
+    .sign-name {
+      font: 700 clamp(3.25rem, 10.7vw, 9.5rem)/0.82 var(--display);
+      letter-spacing: -0.07em;
+    }
+    .sign-name span { color: var(--lime); }
+    .tagline {
+      font: 600 clamp(1.25rem, 3.2vw, 2.5rem)/1.12 var(--display);
+      letter-spacing: -0.025em;
+    }
+    .markings {
+      position: absolute;
+      z-index: -1;
+      inset: auto 0 0;
+      height: 24%;
+      pointer-events: none;
+    }
+    .bays {
+      display: grid;
+      grid-template-columns: 0.75fr 1fr 1fr 1fr 0.75fr;
+      position: absolute;
+      inset: 0 -12% 29%;
+      transform: skewX(-29deg);
+      border-block-start: 2px solid var(--sage);
+    }
+    .bays span {
+      border-inline-start: 2px solid var(--sage);
+      border-block-end: 2px solid var(--sage);
+    }
+    .bays .selected {
+      position: relative;
+      margin-block-start: -2px;
+      margin-inline-end: -2px;
+      border: 2px solid var(--lime);
+      background: #2C3828;
+    }
+    .lane-rule {
+      position: absolute;
+      inset: auto 0 12%;
+      border-block-end: 1px dashed var(--sage);
+    }
+    .direction {
+      position: absolute;
+      inset: auto 12% 12% auto;
+      width: 3.75rem;
+      border-block-end: 2px solid var(--lime);
+    }
+    .direction::after {
+      position: absolute;
+      right: 0;
+      top: -0.32rem;
+      width: 0.7rem;
+      height: 0.7rem;
+      border-block-start: 2px solid var(--lime);
+      border-inline-end: 2px solid var(--lime);
+      transform: rotate(45deg);
+      content: "";
+    }
+
+    .login {
+      align-content: center;
+      padding: clamp(1.5rem, 4vw, 4rem);
+      background: var(--surface);
+    }
+    .login h1 {
+      font-size: clamp(2.5rem, 4vw, 3rem);
+      line-height: 1.06;
+      letter-spacing: -0.045em;
+    }
+    .login .intro { margin-block: 0.75rem 2rem; color: var(--muted); }
+    .field { margin-block-end: 1rem; }
+    .field label { display: block; margin-block-end: 0.5rem; font-weight: 600; }
+    .field input {
+      display: block;
+      width: 100%;
+      min-height: 3rem;
+      padding: 0.625rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: var(--surface);
+    }
+    .field input[aria-invalid="true"] { border-color: var(--error); border-width: 2px; padding: calc(0.625rem - 1px) calc(0.75rem - 1px); }
+    .field input::placeholder { color: var(--muted); opacity: 1; }
+    .field-error { margin-block-start: 0.5rem; color: var(--error); font-size: 0.875rem; }
+    .password-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      max-width: 100%;
+      padding: 0.625rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: var(--surface);
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color var(--transition);
+    }
+    .button:hover { background: var(--concrete); }
+    .button:active { background: var(--neutral-bg); }
+    .button.primary { width: 100%; min-height: 3rem; border-color: var(--asphalt); background: var(--lime); }
+    .button.primary:hover { background: var(--lime-hover); }
+    .button.primary:active { background: var(--lime-pressed); }
+    .button:disabled { border-color: var(--border); color: var(--muted); background: var(--neutral-bg); cursor: default; }
+    .toggle { padding-inline: 0.75rem; font-size: 0.875rem; }
+    .login .primary { margin-block-start: 0.5rem; }
+
+    .specimen { margin-block-start: clamp(3rem, 5vw, 4.5rem); }
+    .section-title {
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.06;
+      letter-spacing: -0.045em;
+    }
+    .visual-system {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+      gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem);
+      padding-block-start: 1.5rem;
+      border-block-start: 1px solid var(--asphalt);
+    }
+    .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .chip { height: clamp(3rem, 7vw, 6rem); }
+    .chip.asphalt { background: var(--asphalt); }
+    .chip.lime { background: var(--lime); }
+    .chip.concrete { border-block: 1px solid var(--divider); background: var(--concrete); }
+    .chip.sage { background: var(--sage); }
+    .swatches figcaption { padding: 0.625rem 0.375rem 0 0; font-weight: 600; font-size: 0.875rem; }
+    .swatches code { display: block; color: var(--muted); font: 400 0.875rem/1.45 var(--mono); }
+    .type-tray {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 0.85fr;
+      gap: 1rem 1.5rem;
+      margin-block-start: 1.5rem;
+      padding-block-start: 1.5rem;
+      border-block-start: 1px solid var(--divider);
+    }
+    .type-tray figure { display: grid; align-content: start; justify-items: start; gap: 0.5rem; }
+    .type-tray p { align-content: center; min-height: 2.75rem; }
+    .type-display { font: 700 clamp(1.75rem, 3.5vw, 2.75rem)/1.06 var(--display); letter-spacing: -0.045em; }
+    .type-body { font-weight: 600; }
+    .type-mono { font: 600 1rem/1.45 var(--mono); }
+    .type-tray figcaption { color: var(--muted); font-size: 0.875rem; }
+    .type-note { margin-block-start: 0.75rem; color: var(--muted); font-size: 0.875rem; }
+
+    .operational > .section-title { margin-block-end: 1.5rem; }
+    .checkout {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      background: var(--surface);
+      border: 1px solid var(--asphalt);
+    }
+    .checkout-heading {
+      grid-column: 1/-1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 1rem clamp(1rem, 3vw, 2rem);
+      border-block-end: 1px solid var(--asphalt);
+      color: var(--concrete);
+      background: var(--asphalt);
+    }
+    .checkout-heading h3 { font-size: 1.25rem; letter-spacing: -0.015em; }
+    .checkout-heading p { color: var(--inverse-muted); font-size: 0.875rem; }
+    .ticket-data, .payment { padding: clamp(1rem, 3vw, 2rem); }
+    .ticket-data { border-inline-end: 1px solid var(--divider); }
+    .ticket-data dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+    .ticket-data dl > div { min-width: 0; padding-block-end: 0.75rem; border-block-end: 1px solid var(--divider); }
+    .ticket-data .wide { grid-column: 1 / -1; }
+    .ticket-data dt { color: var(--muted); font-size: 0.875rem; }
+    .ticket-data dd { margin-block-start: 0.25rem; font-weight: 600; }
+    .ticket-code { font: 400 0.875rem/1.45 var(--mono); overflow-wrap: anywhere; }
+    .fee-label { color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+    .amount {
+      font: 700 clamp(2.5rem, 5vw, 3.5rem)/1.06 var(--display);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.045em;
+    }
+    .fee-detail { margin-block: 0.25rem 1.5rem; color: var(--muted); font-size: 0.875rem; }
+    .cash-input { min-width: 0; font-variant-numeric: tabular-nums; }
+    .cash-prefix {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .payment .button.secondary { margin-block-start: 1rem; }
+    .states {
+      display: flex;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
+      margin-block-start: 1.5rem;
+    }
+    .states h3 { width: 100%; font-size: 1.125rem; line-height: 1.15; }
+    .states ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .status-label, .feedback:not(:empty) {
+      border-inline-start: 3px solid currentColor;
+      padding: 0.25rem 0.625rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .status-label { display: inline-block; }
+    .feedback:not(:empty) { margin-block-start: 1rem; }
+    [data-kind="success"] { color: var(--success); background: var(--success-bg); }
+    [data-kind="warning"] { color: var(--warning); background: var(--warning-bg); }
+    [data-kind="error"] { color: var(--error); background: var(--error-bg); }
+    [data-kind="info"] { color: var(--info); background: var(--info-bg); }
+    [data-kind="neutral"] { color: var(--neutral); background: var(--neutral-bg); }
+
+    @media (max-width: 760px) {
+      .hero, .checkout, .visual-system { grid-template-columns: minmax(0, 1fr); }
+      .poster { min-height: 14rem; padding-block-end: 3rem; }
+      .sign-name { font-size: clamp(3.75rem, 11vw, 6.5rem); }
+      .ticket-data { border-inline-end: 0; border-block-end: 1px solid var(--divider); }
+    }
+    @media (max-width: 460px) {
+      .masthead-title { column-gap: 1rem; }
+      .edition { padding-inline-start: 1rem; }
+      .poster { min-height: 12rem; padding-inline: 1.25rem; }
+      .login { padding-inline: 1.25rem; }
+      .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1rem; }
+      .type-tray { grid-template-columns: minmax(0, 1fr); }
+      .type-tray figure {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+        gap: 0.75rem;
+        align-items: center;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#konten">Lewati navigasi</a>
+  <header class="masthead wrap">
+    <div class="masthead-title">
+      <span class="wordmark">RUANG.</span>
+      <span class="edition">Pratinjau desain</span>
+    </div>
+    <nav aria-label="Bagian pratinjau">
+      <a href="#sistem-visual">Sistem visual</a>
+      <a href="#komponen">Komponen</a>
+    </nav>
+  </header>
+
+  <main id="konten" class="wrap" tabindex="-1">
+    <div class="hero">
+      <section class="login" aria-labelledby="login-title">
+        <h1 id="login-title">Masuk</h1>
+        <p id="login-hint" class="intro">Gunakan isian uji untuk demonstrasi.</p>
+        <form id="login-demo" aria-describedby="login-hint" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="username">Nama pengguna</label>
+            <input id="username" type="text" autocapitalize="none" spellcheck="false"
+              required>
+            <p id="username-error" class="field-error" hidden>Masukkan nama pengguna.</p>
+          </div>
+          <div class="field">
+            <label for="password">Kata sandi</label>
+            <div class="password-row">
+              <input id="password" type="password" required>
+              <button id="show-password" class="button toggle" type="button" aria-controls="password" disabled>Tampilkan</button>
+            </div>
+            <p id="password-error" class="field-error" hidden>Masukkan kata sandi.</p>
+          </div>
+          <button class="button primary" type="submit" disabled>Masuk</button>
+          <p id="login-feedback" class="feedback" role="status"></p>
+        </form>
+      </section>
+
+      <section class="poster" aria-label="Identitas RUANG.">
+        <p class="sign-name">RUANG<span>.</span></p>
+        <p class="tagline" lang="en">Every space matters.</p>
+        <p class="poster-kicker">Parkir manual</p>
+        <div class="markings" aria-hidden="true">
+          <div class="bays"><span></span><span class="selected"></span><span></span><span></span><span></span></div>
+          <div class="lane-rule"></div>
+          <div class="direction"></div>
+        </div>
+      </section>
+    </div>
+
+    <section id="sistem-visual" class="specimen visual-system" aria-labelledby="visual-title">
+      <h2 id="visual-title" class="section-title">Sistem visual</h2>
+      <div>
+        <div class="swatches" aria-label="Warna merek">
+          <figure>
+            <div class="chip asphalt" aria-hidden="true"></div>
+            <figcaption>Asphalt <code>#1B211E</code></figcaption>
+          </figure>
+          <figure>
+            <div class="chip lime" aria-hidden="true"></div>
+            <figcaption>Signal Lime <code>#C8F36B</code></figcaption>
+          </figure>
+          <figure>
+            <div class="chip concrete" aria-hidden="true"></div>
+            <figcaption>Concrete <code>#F4F3E8</code></figcaption>
+          </figure>
+          <figure>
+            <div class="chip sage" aria-hidden="true"></div>
+            <figcaption>Muted Sage <code>#6B786A</code></figcaption>
+          </figure>
+        </div>
+        <div class="type-tray" aria-label="Contoh tipografi">
+          <figure>
+            <p class="type-display">RUANG.</p>
+            <figcaption>Judul · Space Grotesk</figcaption>
+          </figure>
+          <figure>
+            <p class="type-body">Kode tiket parkir</p>
+            <figcaption>Antarmuka · Inter</figcaption>
+          </figure>
+          <figure>
+            <p class="type-mono">B1234CD</p>
+            <figcaption>Identitas · IBM Plex Mono</figcaption>
+          </figure>
+        </div>
+        <p class="type-note">Pratinjau memakai font sistem jika font pilihan belum tersedia.</p>
+      </div>
+    </section>
+
+    <section id="komponen" class="specimen operational" aria-labelledby="components-title">
+      <h2 id="components-title" class="section-title">Komponen operasional</h2>
+      <article class="checkout" aria-labelledby="payment-title" aria-describedby="sample-label">
+        <header class="checkout-heading">
+          <h3 id="payment-title">Pembayaran tunai</h3>
+          <p id="sample-label">Contoh data · Petugas Keluar</p>
+        </header>
+        <div class="ticket-data">
+          <dl>
+            <div>
+              <dt>Nomor plat</dt>
+              <dd class="type-mono">B1234CD</dd>
+            </div>
+            <div>
+              <dt>Status tiket</dt>
+              <dd id="ticket-status" class="status-label" data-kind="neutral">Sedang parkir</dd>
+            </div>
+            <div>
+              <dt>Jenis kendaraan</dt>
+              <dd>Motor</dd>
+            </div>
+            <div>
+              <dt>Area parkir</dt>
+              <dd>Area A</dd>
+            </div>
+            <div>
+              <dt>Durasi parkir</dt>
+              <dd>1 jam 15 menit</dd>
+            </div>
+            <div>
+              <dt>Verifikasi plat</dt>
+              <dd>Plat cocok</dd>
+            </div>
+            <div class="wide">
+              <dt>Kode tiket</dt>
+              <dd><code class="ticket-code">A-01</code></dd>
+            </div>
+          </dl>
+        </div>
+
+        <form id="payment-demo" class="payment" novalidate>
+          <p class="fee-label">Total tagihan</p>
+          <p id="fee" class="amount" data-rupiah="4000">Rp4.000</p>
+          <p class="fee-detail">2 jam × Rp2.000</p>
+          <div id="cash-controls">
+            <div class="field">
+              <label for="cash">Tunai diterima (rupiah)</label>
+              <div class="cash-prefix">
+                <span aria-hidden="true">Rp</span>
+                <input id="cash" class="cash-input" type="text" inputmode="numeric" value="5000"
+                  autocomplete="off" aria-describedby="cash-feedback" required>
+              </div>
+            </div>
+            <button class="button primary" type="submit" disabled>Konfirmasi pembayaran</button>
+          </div>
+          <p id="cash-feedback" class="feedback" role="status"></p>
+          <button id="reset-payment" class="button secondary" type="reset" hidden>Ulangi contoh</button>
+        </form>
+      </article>
+
+      <section class="states" aria-labelledby="status-title">
+        <h3 id="status-title">Status dan umpan balik</h3>
+        <ul>
+          <li><span class="status-label" data-kind="success">Pembayaran tersimpan</span></li>
+          <li><span class="status-label" data-kind="warning">Tunai belum cukup</span></li>
+          <li><span class="status-label" data-kind="error">Plat tidak cocok</span></li>
+          <li><span class="status-label" data-kind="info">Sedang memeriksa status</span></li>
+          <li><span class="status-label" data-kind="neutral">Sedang parkir</span></li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const login = document.querySelector('#login-demo');
+    const username = document.querySelector('#username');
+    const password = document.querySelector('#password');
+    const toggle = document.querySelector('#show-password');
+    const loginFeedback = document.querySelector('#login-feedback');
+
+    function setFieldError(field, invalid) {
+      const error = document.getElementById(`${field.id}-error`);
+      if (invalid) {
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', error.id);
+      } else {
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      }
+      error.hidden = !invalid;
+    }
+
+    function setPasswordVisibility(visible) {
+      password.type = visible ? 'text' : 'password';
+      toggle.textContent = visible ? 'Sembunyikan' : 'Tampilkan';
+      toggle.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+    }
+
+    toggle.addEventListener('click', () => setPasswordVisibility(password.type === 'password'));
+
+    for (const field of [username, password]) {
+      field.addEventListener('input', () => {
+        setFieldError(field, false);
+        loginFeedback.textContent = '';
+      });
+    }
+
+    login.addEventListener('submit', event => {
+      event.preventDefault();
+      const usernameMissing = !username.value.trim();
+      const passwordMissing = !password.value;
+      setFieldError(username, usernameMissing);
+      setFieldError(password, passwordMissing);
+      if (usernameMissing || passwordMissing) {
+        (usernameMissing ? username : password).focus();
+        return;
+      }
+      login.reset();
+      setPasswordVisibility(false);
+      loginFeedback.dataset.kind = 'info';
+      loginFeedback.textContent = 'Isian lengkap. Demonstrasi selesai.';
+    });
+
+    setPasswordVisibility(false);
+    toggle.disabled = false;
+    login.querySelector('button[type="submit"]').disabled = false;
+
+    const payment = document.querySelector('#payment-demo');
+    const cash = document.querySelector('#cash');
+    const cashFeedback = document.querySelector('#cash-feedback');
+    const cashControls = document.querySelector('#cash-controls');
+    const resetPayment = document.querySelector('#reset-payment');
+    const ticketStatus = document.querySelector('#ticket-status');
+    const fee = Number(document.querySelector('#fee').dataset.rupiah);
+    const rupiah = new Intl.NumberFormat('id-ID', {
+      style: 'currency', currency: 'IDR', maximumFractionDigits: 0
+    });
+
+    cash.addEventListener('input', () => {
+      cash.removeAttribute('aria-invalid');
+      cashFeedback.textContent = '';
+    });
+
+    payment.addEventListener('submit', event => {
+      event.preventDefault();
+      const input = cash.value.trim();
+      const cashReceived = Number(input);
+      if (!/^\d+$/.test(input) || !Number.isSafeInteger(cashReceived)) {
+        cash.setAttribute('aria-invalid', 'true');
+        cash.focus();
+        cashFeedback.dataset.kind = 'error';
+        cashFeedback.textContent = 'Masukkan nominal rupiah utuh dengan angka.';
+        return;
+      }
+      if (cashReceived < fee) {
+        cash.focus();
+        cashFeedback.dataset.kind = 'warning';
+        cashFeedback.textContent = `Tunai belum cukup. Kekurangan ${rupiah.format(fee - cashReceived)}.`;
+        return;
+      }
+      ticketStatus.dataset.kind = 'success';
+      ticketStatus.textContent = 'Selesai';
+      cashFeedback.dataset.kind = 'success';
+      cashFeedback.textContent = `Pembayaran tersimpan. Kembalian ${rupiah.format(cashReceived - fee)}.`;
+      cashControls.hidden = true;
+      resetPayment.hidden = false;
+      resetPayment.focus();
+    });
+
+    payment.addEventListener('reset', () => {
+      cash.removeAttribute('aria-invalid');
+      cashFeedback.textContent = '';
+      ticketStatus.dataset.kind = 'neutral';
+      ticketStatus.textContent = 'Sedang parkir';
+      cashControls.hidden = false;
+      resetPayment.hidden = true;
+      cash.focus();
+    });
+
+    payment.querySelector('button[type="submit"]').disabled = false;
+  </script>
+</body>
+</html>
