@@ -1,4 +1,4 @@
-.work-header { border-block-end: 4px solid var(--lime); }
+.work-header { border-block-end: 2px solid var(--lime); }
 
 .work-header-inner,
 .work-identity,
@@ -16,7 +16,8 @@
   border-inline-start: 1px solid var(--sage);
   padding-inline-start: 1rem;
   color: var(--inverse-muted);
-  font-size: 0.875rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -52,13 +53,14 @@
   text-transform: uppercase;
 }
 .admin-sidebar-panel { display: flex; flex: 1; flex-direction: column; gap: var(--space-6); justify-content: space-between; }
-.admin-sidebar-nav { display: grid; gap: var(--space-1); }
+.admin-sidebar-nav { display: grid; gap: var(--space-1); border-block-start: 1px solid var(--ink-divider); padding-block-start: var(--space-3); }
 .admin-sidebar-nav a {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: 2.75rem;
   padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid transparent;
   border-radius: var(--radius-control);
   color: var(--concrete);
   font-size: 0.9375rem;
@@ -67,7 +69,7 @@
 }
 .admin-sidebar-nav a svg { flex: none; }
 .admin-sidebar-nav a:hover { background: var(--ink-hover); }
-.admin-sidebar-nav a[aria-current="page"] { background: var(--signal-lime); color: var(--charcoal); }
+.admin-sidebar-nav a[aria-current="page"] { border-inline-start-color: var(--signal-lime); background: var(--ink-hover); color: var(--signal-lime); }
 .admin-sidebar-account { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-2) 0; border-block-start: 1px solid var(--sage); }
 .admin-sidebar-account button { justify-self: start; gap: var(--space-2); }
 .admin-account-name { font-size: 0.875rem; overflow-wrap: anywhere; }

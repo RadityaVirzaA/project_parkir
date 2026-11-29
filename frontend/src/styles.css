@@ -17,6 +17,9 @@
   --inverse-muted: var(--muted-sage);
   --divider: var(--border);
   --surface: #FAF9F2;
+  --surface-recessed: #E9EDE1;
+  --ink-divider: #566553;
+  --deep-panel: #222C24;
   --control-border: #788475;
   --ink-hover: #2C362C;
   --ink-pressed: #121612;

@@ -43,10 +43,18 @@ export function sameReportSummary(first, second) {
     first.count === second.count && first.total_revenue === second.total_revenue;
 }
 
-export async function loadDailyRevenue(api, source, signal) {
+export function averageRevenue(total, count) {
+  if (count === 0) return null;
+  const transactions = BigInt(count);
+  return (BigInt(total) + transactions / 2n) / transactions;
+}
+
+export async function loadRevenueBreakdown(api, source, signal) {
   const { mulai, akhir, count, limit } = source;
   const seen = new Set();
   const totals = new Map();
+  const areas = new Map();
+  let areaDataComplete = true;
   let total = 0n;
   const fail = () => new ApiError('Pendapatan harian belum dapat diverifikasi.', {
     code: 'INVALID_RESPONSE', status: 200
@@ -69,10 +77,33 @@ export async function loadDailyRevenue(api, source, signal) {
       seen.add(row.id);
       total += fee;
       totals.set(day, (totals.get(day) ?? 0n) + fee);
+      if (!Number.isSafeInteger(row.area_id) || row.area_id < 1 ||
+          typeof row.area_name !== 'string' || !row.area_name.trim()) {
+        areaDataComplete = false;
+      } else {
+        const area = areas.get(row.area_id);
+        if (area) {
+          area.total += fee;
+          if (+date > area.latest || (+date === area.latest && row.id > area.latestId)) {
+            Object.assign(area, { name: row.area_name, latest: +date, latestId: row.id });
+          }
+        } else {
+          areas.set(row.area_id, { id: row.area_id, name: row.area_name, total: fee, latest: +date, latestId: row.id });
+        }
+      }
     }
   }
 
   if (seen.size !== count || total !== BigInt(source.total_revenue)) throw fail();
-  return [...totals].sort(([first], [second]) => first.localeCompare(second))
-    .map(([date, amount]) => ({ date, total: amount }));
+  return {
+    days: [...totals].sort(([first], [second]) => first.localeCompare(second))
+      .map(([date, amount]) => ({ date, total: amount })),
+    areas: areaDataComplete ? [...areas.values()]
+      .sort((first, second) => first.total === second.total ? first.id - second.id : first.total > second.total ? -1 : 1)
+      .map(({ id, name, total }) => ({ id, name, total })) : null
+  };
+}
+
+export async function loadDailyRevenue(api, source, signal) {
+  return (await loadRevenueBreakdown(api, source, signal)).days;
 }

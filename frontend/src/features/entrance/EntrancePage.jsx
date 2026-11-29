@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Printer, RotateCw } from 'lucide-react';
+import { ArrowRight, CarFront, Printer, RotateCw } from 'lucide-react';
 import TicketHistory from '../../components/TicketHistory.jsx';
 import TicketPaper from '../../components/TicketPaper.jsx';
 import { Button, Field, Notice, StatusLabel } from '../../components/ui.jsx';
+import { MetricStrip, RoleArt } from '../../components/role-visuals.jsx';
 import { isUncertain } from '../../lib/api.js';
+import { areaCapacity, summarizeCapacity } from '../../lib/dashboard.js';
 import { formatVehicleType } from '../../lib/format.js';
 import {
   clearPending, normalizePlate, parkingMessages, readPending, ticketCode, ticketNumber, writePending
@@ -16,43 +18,60 @@ const emptyMaster = { status: 'loading', areas: [], types: [] };
 const refreshable = ['AREA_UNAVAILABLE', 'AREA_FULL', 'RATE_UNAVAILABLE'];
 
 function CapacityPanel({ master, selected, busy, onRefresh }) {
+  const total = master.status === 'ready' ? summarizeCapacity(master.areas) : null;
+  const current = selected ? areaCapacity(selected) : null;
   return (
     <section className="operator-ink on-asphalt capacity-panel"
       aria-labelledby="availability-title" aria-busy={master.status === 'loading'}>
-      <h2 id="availability-title" className="operator-label">Kapasitas area</h2>
+      <div className="capacity-intro">
+        <div>
+          <h2 id="availability-title">Kapasitas parkir</h2>
+          <p>Ringkasan area aktif</p>
+        </div>
+        <RoleArt scene="arrival" />
+      </div>
       {master.status === 'loading' ? (
         <p role="status" className="text-meta">Memuat kapasitas area…</p>
       ) : master.status === 'failed' ? (
         <Notice tone="error">Area atau jenis kendaraan gagal dimuat.</Notice>
-      ) : selected ? (
-        <>
-          <h3>{selected.name}</h3>
-          <p className="capacity-reading">
-            <strong className="operator-number">{selected.available}</strong>
-            <span>slot tersedia</span>
-          </p>
-          <meter className="capacity-meter" min={0} max={selected.capacity} value={selected.available}
-            aria-label={`Slot tersedia di ${selected.name}`} />
-          <dl className="capacity-totals">
-            <div><dt>Kapasitas total</dt><dd className="type-code">{selected.capacity}</dd></div>
-            <div><dt>Terisi</dt><dd className="type-code">{selected.occupied}</dd></div>
-          </dl>
-        </>
-      ) : master.areas.length ? (
-        <>
-          <h3>Pilih area parkir</h3>
-          <ul className="capacity-list" aria-label="Ketersediaan seluruh area">
-            {master.areas.map(item => (
-              <li key={item.id}>
-                <span>{item.name}</span>
-                {item.available > 0 ? (
-                  <span><b className="type-code">{item.available}</b> tersedia</span>
-                ) : <StatusLabel tone="warning">Penuh</StatusLabel>}
-              </li>
-            ))}
+      ) : <>
+        {total && <MetricStrip className="capacity-summary" label="Total area aktif" items={[
+          { label: 'Total area', value: total.count },
+          { label: 'Kapasitas', value: total.capacity },
+          { label: 'Terisi', value: total.occupied },
+          { label: 'Tersedia', value: total.available }
+        ]} />}
+        {!total && <Notice tone="warning">Ringkasan kapasitas belum dapat ditampilkan.</Notice>}
+        {current && (
+          <div className="capacity-selection">
+            <h3>{selected.name}</h3>
+            <p className="capacity-reading">
+              <strong className="operator-number">{current.available}</strong>
+              <span>slot tersedia dari {current.capacity}</span>
+            </p>
+          </div>
+        )}
+        {master.areas.length ? (
+          <ul className="capacity-list" aria-label="Keterisian setiap area">
+            {master.areas.map(item => {
+              const slots = areaCapacity(item);
+              return (
+                <li key={item.id} data-selected={item.id === selected?.id || undefined}>
+                  <strong>{item.name}</strong>
+                  {!slots ? <span>Kapasitas belum tersedia</span> : <>
+                    {slots.available > 0 ?
+                      <span className="capacity-free"><b className="type-code">{slots.available}</b> tersedia</span> :
+                      <StatusLabel tone="warning">Penuh</StatusLabel>}
+                    <meter className="capacity-meter" min={0} max={slots.capacity} value={slots.occupied}
+                      aria-label={`Slot terisi di ${item.name}`} />
+                    <span className="capacity-fraction type-code">{slots.occupied}/{slots.capacity} terisi</span>
+                  </>}
+                </li>
+              );
+            })}
           </ul>
-        </>
-      ) : <p>Belum ada area parkir aktif.</p>}
+        ) : <p>Belum ada area parkir aktif.</p>}
+      </>}
       {master.status === 'ready' && !master.types.length &&
         <Notice tone="warning">Belum ada tarif aktif untuk jenis kendaraan.</Notice>}
       <Button className="operator-ink-secondary" onClick={onRefresh} disabled={busy || master.status === 'loading'}>
@@ -284,6 +303,7 @@ export default function EntrancePage() {
       ) : (
         <div className="operator-columns">
           <form ref={entryForm} className="operator-sheet operator-entry-form form-stack" onSubmit={submitEntry} aria-busy={busy} noValidate>
+            <h2 className="entry-form-title"><CarFront size={23} aria-hidden="true" /> Data kendaraan</h2>
             <Field label="Nomor plat" error={entryErrors.plate} hint="Gunakan 3–12 huruf atau angka. Spasi diabaikan.">
               <input required value={plate} onChange={event => {
                 setPlate(event.target.value);

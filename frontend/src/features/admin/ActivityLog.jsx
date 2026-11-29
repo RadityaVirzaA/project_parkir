@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Button, LoadingIndicator, Notice } from '../../components/ui.jsx';
+import { MetricStrip } from '../../components/role-visuals.jsx';
 import { formatDateTime, formatRupiah, formatVehicleType } from '../../lib/format.js';
 import { roles } from '../../lib/roles.js';
 import { isActive, nextLogPath } from './adminModel.js';
+import { AdminHeading } from './AdminOverview.jsx';
 
 const actionLabels = {
   BOOTSTRAP: 'Siapkan akun Admin',
@@ -157,12 +159,10 @@ export function ActivityLog({ api }) {
 
   return (
     <section className="admin-page" aria-labelledby="activity-title">
-      <header className="admin-heading">
-        <div>
-          <h1 id="activity-title">Log aktivitas</h1>
-          <p className="admin-description">Telusuri tindakan pengguna berdasarkan waktu dan akun pelaku.</p>
-        </div>
-      </header>
+      <AdminHeading id="activity-title" title="Log aktivitas"
+        description="Telusuri tindakan pengguna berdasarkan waktu dan akun pelaku." />
+      {(phase === 'ready' || rows.length > 0) && <MetricStrip className="admin-metrics"
+        label="Ringkasan log aktivitas" items={[{ label: 'Log yang telah dimuat', value: rows.length }]} />}
       {rows.length > 0 && <LogRegister rows={rows} actors={actors} />}
       {phase === 'loading' && <Notice className="inline-status"><LoadingIndicator /> Memuat log aktivitas…</Notice>}
       {phase === 'ready' && rows.length === 0 && <p className="admin-empty">Belum ada log aktivitas.</p>}

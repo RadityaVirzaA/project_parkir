@@ -1,10 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { Button, Field, LoadingIndicator, Notice } from '../../components/ui.jsx';
+import { RoleArt } from '../../components/role-visuals.jsx';
 import { formatDate, formatDateTime, formatRupiah, formatVehicleType } from '../../lib/format.js';
 import { ticketReference } from '../../lib/parking.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { firstReportDate, lastReportDate, loadDailyRevenue, loadReport, sameReportSummary, todayWib, validateReportRange } from './report.js';
+import {
+  averageRevenue, firstReportDate, lastReportDate, loadRevenueBreakdown, loadReport, sameReportSummary,
+  todayWib, validateReportRange
+} from './report.js';
 import '../operations.css';
 import './owner.css';
 
@@ -42,30 +46,67 @@ function RevenueDistribution({ set }) {
   );
 }
 
-function RevenueReport({ report, daily, onPage, tableTitle, tableHeading }) {
+function AreaRevenue({ areas, total }) {
+  const names = areas.reduce((count, area) => count.set(area.name, (count.get(area.name) ?? 0) + 1), new Map());
+  return (
+    <section className="revenue-areas" aria-labelledby="revenue-area-title">
+      <h2 id="revenue-area-title">Pendapatan per area</h2>
+      <div className="revenue-chart-scroll" role="region" aria-labelledby="revenue-area-title" tabIndex={0}>
+        <dl>
+          {areas.map(area => (
+            <div className="revenue-area-row" key={area.id}>
+              <dt>{area.name}{names.get(area.name) > 1 && <span className="text-meta"> · #{area.id}</span>}</dt>
+              <dd>
+                <strong className="type-code">{formatRupiah(area.total)}</strong>
+                <span className="revenue-area-track" aria-hidden="true">
+                  <span style={{ inlineSize: total ? `${Number(area.total * 10000n / total) / 100}%` : '0%' }} />
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function RevenueReport({ report, breakdown, onPage, tableTitle, tableHeading }) {
   const pageCount = Math.max(1, Math.ceil(report.count / report.limit));
+  const average = averageRevenue(report.total_revenue, report.count);
   return (
     <>
-      <section className="revenue-summary on-asphalt" aria-label="Ringkasan pendapatan">
-        <div className="revenue-total">
-          <p>Total pendapatan</p>
-          <p className="amount type-code">{formatRupiah(report.total_revenue)}</p>
-        </div>
-        <dl className="revenue-meta">
-          <div>
-            <dt>Periode WIB</dt>
-            <dd>{formatReportDate(report.mulai)}
-              {report.mulai !== report.akhir && <> – {formatReportDate(report.akhir)}</>}
-            </dd>
+      <div className="revenue-overview" data-distribution={report.count > 0 || undefined}>
+        <section className="revenue-summary on-asphalt" aria-label="Ringkasan pendapatan">
+          <div className="revenue-total">
+            <p>Total pendapatan</p>
+            <p className="amount type-code">{formatRupiah(report.total_revenue)}</p>
+            <RoleArt scene="insight" className="revenue-hero-art" />
           </div>
-          <div>
-            <dt>Transaksi selesai</dt>
-            <dd className="type-code revenue-count">{numbers.format(report.count)}</dd>
+          <dl className="revenue-meta">
+            <div>
+              <dt>Periode WIB</dt>
+              <dd>{formatReportDate(report.mulai)}
+                {report.mulai !== report.akhir && <> – {formatReportDate(report.akhir)}</>}
+              </dd>
+            </div>
+            <div>
+              <dt>Transaksi selesai</dt>
+              <dd className="type-code revenue-count">{numbers.format(report.count)}</dd>
+            </div>
+            <div>
+              <dt>Rata-rata per transaksi</dt>
+              <dd className="type-code revenue-average">{average === null ? '—' : formatRupiah(average)}</dd>
+            </div>
+          </dl>
+        </section>
+        {report.count > 0 && (
+          <div className="revenue-analysis">
+            <RevenueDistribution set={breakdown} />
+            {breakdown?.areas?.length > 0 &&
+              <AreaRevenue areas={breakdown.areas} total={BigInt(report.total_revenue)} />}
           </div>
-        </dl>
-      </section>
-
-      {report.count > 0 && <RevenueDistribution set={daily} />}
+        )}
+      </div>
 
       <section className="revenue-transactions" aria-labelledby={tableTitle}>
         <h2 id={tableTitle} ref={tableHeading} tabIndex={-1}>Transaksi keluar</h2>
@@ -135,7 +176,7 @@ export default function OwnerPage() {
   const [query, setQuery] = useState({ ...dates, page: 1 });
   const [status, setStatus] = useState({ kind: 'loading' });
   const [chartSource, setChartSource] = useState(null);
-  const [daily, setDaily] = useState(null);
+  const [breakdown, setBreakdown] = useState(null);
   const [fieldError, setFieldError] = useState(null);
   const startInput = useRef(null);
   const endInput = useRef(null);
@@ -164,9 +205,9 @@ export default function OwnerPage() {
   useEffect(() => {
     if (!chartSource?.count) return undefined;
     const controller = new AbortController();
-    loadDailyRevenue(api, chartSource, controller.signal).then(
-      days => { if (!controller.signal.aborted) setDaily({ source: chartSource, days }); },
-      () => { if (!controller.signal.aborted) setDaily({ source: chartSource, failed: true }); }
+    loadRevenueBreakdown(api, chartSource, controller.signal).then(
+      report => { if (!controller.signal.aborted) setBreakdown({ source: chartSource, ...report }); },
+      () => { if (!controller.signal.aborted) setBreakdown({ source: chartSource, failed: true }); }
     );
     return () => controller.abort();
   }, [api, chartSource]);
@@ -201,7 +242,7 @@ export default function OwnerPage() {
     setFieldError(invalid);
     if (invalid) return;
     setChartSource(null);
-    setDaily(null);
+    setBreakdown(null);
     display({ ...dates, page: 1 });
   }
 
@@ -228,7 +269,8 @@ export default function OwnerPage() {
           <Notice tone="error">{status.message}</Notice>
           <Button ref={retryButton} onClick={() => display({ ...query }, true)}>Coba lagi</Button>
         </div>}
-        {status.kind === 'loaded' && <RevenueReport report={status.report} daily={daily?.source === chartSource ? daily : null} tableTitle={tableTitle}
+        {status.kind === 'loaded' && <RevenueReport report={status.report}
+          breakdown={breakdown?.source === chartSource ? breakdown : null} tableTitle={tableTitle}
           tableHeading={tableHeading} onPage={page => display({ ...query, page }, true)} />}
       </div>
     </div>

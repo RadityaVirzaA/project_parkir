@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { loadDailyRevenue, loadReport, todayWib, validateReportRange } from '../src/features/owner/report.js';
+import { averageRevenue, loadDailyRevenue, loadReport, loadRevenueBreakdown, todayWib, validateReportRange } from '../src/features/owner/report.js';
 import { request } from '../src/lib/api.js';
 import { startFixture, testCredentials, testTickets } from './support/api-fixture.mjs';
 
@@ -82,4 +82,33 @@ test('grafik ditolak bila halaman bergeser, tidak lengkap, atau gagal direkonsil
     const api = async () => ({ data: { ...first, page: 2, transactions: [second], ...update } });
     await assert.rejects(loadDailyRevenue(api, first), { code: 'INVALID_RESPONSE' });
   }
+});
+
+test('distribusi mencakup semua halaman dan satu area tetap utuh ketika nama historis berbeda', async () => {
+  const first = {
+    mulai: '2026-11-23', akhir: '2026-11-24', timezone: 'Asia/Jakarta', page: 1, limit: 2,
+    count: 3, total_revenue: '5501',
+    transactions: [
+      { id: 3, fee: '3001', exit_at: '2026-11-23T17:02:00Z', area_id: 1, area_name: 'Area A' },
+      { id: 2, fee: '1500', exit_at: '2026-11-23T16:59:59Z', area_id: 2, area_name: 'Area B' }
+    ]
+  };
+  const older = { id: 1, fee: '1000', exit_at: '2026-11-23T16:50:00Z', area_id: 1, area_name: 'Nama lama' };
+  const api = row => async () => ({ data: { ...first, page: 2, transactions: [row] } });
+  const result = await loadRevenueBreakdown(api(older), first);
+  assert.deepEqual(result, {
+    days: [{ date: '2026-11-23', total: 2500n }, { date: '2026-11-24', total: 3001n }],
+    areas: [{ id: 1, name: 'Area A', total: 4001n }, { id: 2, name: 'Area B', total: 1500n }]
+  });
+  const partial = await loadRevenueBreakdown(api({ ...older, area_id: undefined }), first);
+  assert.equal(partial.areas, null);
+  assert.deepEqual(partial.days, result.days);
+});
+
+test('rata-rata rupiah dibulatkan tanpa kehilangan presisi atau membagi nol', () => {
+  assert.equal(averageRevenue('0', 0), null);
+  assert.equal(averageRevenue('0', 3), 0n);
+  assert.equal(averageRevenue('5', 2), 3n);
+  assert.equal(averageRevenue('10', 3), 3n);
+  assert.equal(averageRevenue('9007199254740995', 2), 4503599627370498n);
 });

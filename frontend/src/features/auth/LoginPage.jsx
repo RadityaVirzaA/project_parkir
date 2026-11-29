@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { Button, Field, LoadingIndicator, Notice, Wordmark } from '../../components/ui.jsx';
+import { RoleArt } from '../../components/role-visuals.jsx';
 import { useAuth } from './AuthContext.jsx';
 import './login.css';
 
@@ -13,14 +14,7 @@ function Signboard() {
           <Wordmark as="p" className="auth-sign-name" />
           <p className="auth-tagline" lang="en">Every space matters.</p>
         </div>
-        <svg className="auth-markings" viewBox="0 0 760 224" aria-hidden="true" focusable="false">
-          <path className="auth-grid" d="M24 14v194m144-194v194m144-194v194m144-194v194m144-194v194m136-194v194M24 24h712M24 96h712M24 168h712M24 201h712" />
-          <path className="auth-bays" d="M24 148h650l46-98H70L24 148Zm130 0 46-98m84 98 46-98m84 98 46-98m84 98 46-98" />
-          <path className="auth-bay-accent" d="M200 50h130l-46 98H154z" />
-          <text className="auth-bay-number" x="242" y="112" textAnchor="middle">01</text>
-          <path className="auth-lane" d="M24 182h630m28 0h52m-9-6 9 6-9 6" />
-          <path className="auth-grid-ticks" d="M24 18v12m144-12v12m144-12v12m144-12v12m144-12v12m136-12v12M24 195v12m144-12v12m144-12v12m144-12v12m144-12v12m136-12v12" />
-        </svg>
+        <RoleArt scene="gateway" className="auth-markings" />
       </div>
       <footer className="auth-sign-footer">Sistem manajemen parkir</footer>
     </aside>
