@@ -30,6 +30,8 @@
 <polygon points="494.4,187.5 521.3,203.0 515.2,206.5 488.3,191.0" fill="#CCD6BF" />
 <polygon points="490.0,220.1 513.4,233.6 513.4,207.6 490.0,194.1" fill="#273229" />
 <polyline points="494.9,218.2 494.9,202.2 502.7,206.7 506.2,212.7 502.7,214.7 494.9,210.2" fill="none" stroke="#D5EF79" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+<!-- Reflect the parked cars across the isometric axes and fit them within the bays. -->
+<g transform="translate(223.3 147) scale(-.72 .72) translate(-232 -154)">
 <polygon points="204.3,118.0 292.6,169.0 291.8,178.5 261.4,196.0 169.6,143.0 168.8,132.5" fill="#314034" />
 <polygon points="204.3,107.0 286.6,154.5 288.3,161.5 270.1,172.0 256.2,173.0 175.7,126.5 177.4,119.5 196.5,108.5" fill="#A5B29E" stroke="#243127" stroke-width="1.25" stroke-linejoin="round"/>
 <polygon points="175.7,126.5 256.2,173.0 262.3,179.5 177.4,130.5" fill="#697D69" stroke="#243127" stroke-width="1.25" stroke-linejoin="round"/>
@@ -45,6 +47,8 @@
 <polyline points="180.0,126.0 256.2,170.0" fill="none" stroke="#CCD6BF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
 <polyline points="287.4,164.0 284.0,166.0" fill="none" stroke="#F2F1E8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 <polyline points="273.6,172.0 270.1,174.0" fill="none" stroke="#F2F1E8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g transform="translate(322.9 204.5) scale(-.72 .72) translate(-326.4 -212.5)">
 <polygon points="298.7,176.5 387.0,227.5 386.2,237.0 355.8,254.5 264.0,201.5 263.2,191.0" fill="#314034" />
 <polygon points="298.7,165.5 381.0,213.0 382.7,220.0 364.5,230.5 350.6,231.5 270.1,185.0 271.8,178.0 290.9,167.0" fill="#F2F1E8" stroke="#243127" stroke-width="1.25" stroke-linejoin="round"/>
 <polygon points="270.1,185.0 350.6,231.5 356.7,238.0 271.8,189.0" fill="#A5B29E" stroke="#243127" stroke-width="1.25" stroke-linejoin="round"/>
@@ -60,6 +64,9 @@
 <polyline points="274.4,184.5 350.6,228.5" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
 <polyline points="381.8,222.5 378.4,224.5" fill="none" stroke="#F2F1E8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 <polyline points="368.0,230.5 364.5,232.5" fill="none" stroke="#F2F1E8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<!-- Center the circulating car on the lime arrow's axis. -->
+<g transform="translate(1.7 -1)">
 <polygon points="326.4,281.5 414.7,332.5 413.9,342.0 383.6,359.5 291.8,306.5 290.9,296.0" fill="#314034" />
 <polygon points="326.4,270.5 408.7,318.0 410.4,325.0 392.2,335.5 378.4,336.5 297.8,290.0 299.5,283.0 318.6,272.0" fill="#D5EF79" stroke="#243127" stroke-width="1.25" stroke-linejoin="round"/>
 <polygon points="297.8,290.0 378.4,336.5 384.4,343.0 299.5,294.0" fill="#91AA54" stroke="#243127" stroke-width="1.25" stroke-linejoin="round"/>
@@ -75,6 +82,7 @@
 <polyline points="302.1,289.5 378.4,333.5" fill="none" stroke="#E6F5AB" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
 <polyline points="409.5,327.5 406.1,329.5" fill="none" stroke="#F2F1E8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
 <polyline points="395.7,335.5 392.2,337.5" fill="none" stroke="#F2F1E8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
 <polygon points="164.5,203.0 219.9,235.0 225.9,231.5 228.5,242.0 210.3,240.5 216.4,237.0 161.0,205.0" fill="#D5EF79" />
 <polygon points="276.2,277.5 245.9,260.0 251.9,256.5 233.7,255.0 236.3,265.5 242.4,262.0 272.7,279.5" fill="#CCD6BF" />
 </svg>
