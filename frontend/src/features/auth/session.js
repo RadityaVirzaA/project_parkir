@@ -17,6 +17,7 @@ function isKnownUser(user) {
 
 function readSession(storage) {
   try {
+    // Baca token dan waktu berlaku dari penyimpanan tab. #token
     const session = JSON.parse(storage?.getItem(sessionStorageKey) ?? 'null');
     return isValidSession(session) ? session : null;
   } catch {
@@ -26,6 +27,7 @@ function readSession(storage) {
 
 function saveSession(storage, session) {
   try {
+    // Simpan sesi sebagai JSON atau hapus rekaman saat sesi ditutup. #token #penyimpanan-tab
     if (session) storage?.setItem(sessionStorageKey, JSON.stringify(session));
     else storage?.removeItem(sessionStorageKey);
   } catch {
@@ -62,19 +64,23 @@ export function createSessionController({ storage, send = request, now = Date.no
 
   async function verifyStoredSession() {
     expire();
+    // Simpan rujukan sesi yang sedang diperiksa.
     const saved = session;
     if (!saved) return;
     const operation = ++revision;
     publish('checking');
 
     try {
+      // Periksa token ke API dan ambil profil akun dari respons. #sesi
       const user = (await send('/auth/me', { token: saved.token }))?.data;
+      // Abaikan hasil lama jika operasi sesi yang lebih baru sudah dimulai.
       if (operation !== revision) return;
       if (!isKnownUser(user)) throw invalidSession();
       expire();
       if (session === saved) publish('authenticated', user);
     } catch (error) {
       if (operation !== revision) return;
+      // Hapus sesi yang ditolak dengan 401. Galat lain masih bisa dicoba ulang. #401 #sesi
       if (error.status === 401) clearSession(expiredMessage);
       else publish('unavailable', null, 'Sesi belum dapat diperiksa. Coba lagi.');
     }
@@ -87,24 +93,29 @@ export function createSessionController({ storage, send = request, now = Date.no
 
   async function signIn({ username, password }) {
     const operation = ++revision;
+    // Kirim kredensial dengan POST dan ambil data sesi dari respons. #login
     const data = (await send('/auth/login', { method: 'POST', body: { username, password } }))?.data;
     if (operation !== revision) return;
     const next = { token: data?.token, expiresAt: Date.parse(data?.expires_at) };
+    // Periksa token, masa berlaku, dan profil sebelum membuka akses UI. #token #validasi
     if (!isValidSession(next) || !isKnownUser(data?.user) || next.expiresAt <= now()) {
       throw invalidSession();
     }
+    // Simpan sesi dan beri tahu komponen bahwa akun sudah masuk. #sesi
     session = next;
     saveSession(storage, next);
     publish('authenticated', data.user);
   }
 
   async function signOut() {
+    // Tutup sesi di tab dan simpan token lama untuk permintaan logout. #logout
     const token = session?.token;
     clearSession();
     const operation = revision;
     if (!token) return;
 
     try {
+      // Minta server mencabut token yang baru saja dikeluarkan dari tab. #logout
       await send('/auth/logout', { method: 'POST', token });
     } catch (error) {
       if (operation === revision && error.status !== 401) {
@@ -122,8 +133,10 @@ export function createSessionController({ storage, send = request, now = Date.no
 
     let result;
     try {
+      // Sertakan token aktif saat fitur memanggil API. #token #api
       result = await send(path, { ...options, token: active.token });
     } catch (error) {
+      // Hapus sesi hanya jika 401 berasal dari permintaan milik sesi yang masih aktif. #401
       if (error.status === 401 && session === active) clearSession(expiredMessage);
       throw error;
     }

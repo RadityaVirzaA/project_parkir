@@ -35,7 +35,7 @@ async function paymentAttempt(api) {
 test('ulang penyimpanan masuk memakai kunci dan payload yang sama setelah respons hilang', async t => {
   const { fixture, api } = await openFixture(t, 'petugas_masuk');
   const areaBefore = (await api('/area')).data.find(area => area.id === 2);
-  const operation = { key: randomUUID(), body: { plate: 'B1223QA', vehicle_type: 'motor', area_id: 2 } };
+  const operation = { key: randomUUID(), body: { plate: 'B1223QA', vehicle_type: 'mobil', area_id: 2 } };
   fixture.failNext({ method: 'POST', path: '/api/parkir/masuk', when: 'after', disconnect: true });
   await assert.rejects(storeEntry(api, operation), isUncertain);
   const ticket = await storeEntry(api, operation);

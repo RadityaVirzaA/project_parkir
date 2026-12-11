@@ -5,11 +5,13 @@ import './ticket-paper.css';
 
 export default function TicketPaper({ ticket, receipt = false }) {
   const reference = ticketReference(ticket);
+  // Siapkan data kendaraan, area, dan waktu masuk untuk kedua dokumen. #cetak-tiket #cetak-struk
   const rows = [
     ['Kendaraan', formatVehicleType(ticket.vehicle_type)],
     ['Area parkir', ticket.area_name],
     ['Waktu masuk', formatDateTime(ticket.entry_at)]
   ];
+  // Tambahkan rincian pembayaran untuk struk atau tarif per jam untuk tiket. #cetak-struk
   if (receipt) {
     rows.push(
       ['Waktu keluar', formatDateTime(ticket.exit_at)],
@@ -38,6 +40,7 @@ export default function TicketPaper({ ticket, receipt = false }) {
           <dt>Nomor plat</dt>
           <dd className="type-code">{ticket.plate}</dd>
         </div>
+        {/* Render setiap label dan nilai sebagai satu baris pada dokumen. #komponen */}
         {rows.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>

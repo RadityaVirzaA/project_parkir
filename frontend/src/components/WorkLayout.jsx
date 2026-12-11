@@ -73,10 +73,12 @@ export function WorkLayout({ children }) {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    // Pindahkan fokus dan gulir ke atas setiap kali alamat halaman berubah. #navigasi #efek
     content.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // Pakai layout dengan sidebar untuk halaman kerja admin. #komponen
   if (user.role === 'admin') {
     return (
       <div className="admin-workspace">
@@ -103,6 +105,7 @@ export function WorkLayout({ children }) {
         </div>
       </header>
       <main id="konten" ref={content} className="work-main container-wrap" data-operator={operator || undefined} tabIndex={-1}>
+        {/* Tampilkan isi yang diberikan atau halaman anak dari router. #navigasi #komponen */}
         {children ?? <Outlet />}
       </main>
     </>

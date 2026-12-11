@@ -32,6 +32,7 @@ try {
   } });
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
   browser = spawn(edge, ['--headless', '--disable-gpu', '--no-first-run', '--disable-background-networking',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
   let launchError;
   browser.once('error', error => { launchError = error; });
@@ -90,6 +91,14 @@ try {
   async function fill(selector, value) {
     await evaluate(find(selector) + '.focus(); document.activeElement.select(); undefined');
     await cdp('Input.insertText', { text: value });
+  }
+  async function choose(selector, value, elementType = 'HTMLSelectElement') {
+    await evaluate(`(() => {
+      const element = ${find(selector)};
+      Object.getOwnPropertyDescriptor(${elementType}.prototype, 'value').set.call(element, ${JSON.stringify(value)});
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
   }
   async function viewport(width, height) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, mobile: false, deviceScaleFactor: 1 });
@@ -155,12 +164,26 @@ try {
 
   await login('petugas_masuk', 'Kendaraan masuk');
   await waitFor(() => evaluate('!document.querySelector(".operator-entry-form button[type=submit]").disabled'), 'entry options');
+  const entrySubmit = '.operator-entry-form button[type=submit]';
+  const plate = '.operator-entry-form input';
+  const type = '.operator-entry-form select:first-of-type';
+  const area = '.operator-fields .field:nth-child(2) select';
+  await choose(type, 'motor');
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.capacity-summary dd')].map(cell => cell.textContent)`),
-    ['3', '41', '2', '39']);
+    ['2', '29', '2', '27']);
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.capacity-list li > strong')].map(name => name.textContent)`),
-    ['Area A', 'Area B', 'Area C']);
-  assert.equal(await evaluate('document.querySelectorAll(".capacity-list meter").length'), 3);
+    ['Area A', 'Area C']);
+  assert.equal(await evaluate('document.querySelectorAll(".capacity-list meter").length'), 2);
   assert.equal(await evaluate('document.querySelector(".capacity-list li:last-child .status-label").textContent'), 'Penuh');
+  assert.equal(await evaluate(`[...${find(area)}.options].find(option => option.value === '3').disabled`), true);
+  await choose(area, '1');
+  assert.equal(await evaluate(find(area) + '.value'), '1');
+  await choose(type, 'mobil');
+  assert.equal(await evaluate(find(area) + '.value'), '');
+  assert.deepEqual(await evaluate(`[...${find(area)}.options].map(option => option.value)`), ['', '2']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.capacity-summary dd')].map(cell => cell.textContent)`),
+    ['1', '12', '0', '12']);
+  await choose(type, 'motor');
   await responsive('masuk');
   await evaluate('document.querySelector(".capacity-panel").scrollIntoView({block:"start"}); undefined');
   await shot('masuk-kapasitas-hp');
@@ -168,10 +191,7 @@ try {
   await evaluate('document.querySelector(".capacity-panel").scrollIntoView({block:"start"}); undefined');
   await shot('masuk-kapasitas-desktop');
   await viewport(390, 844);
-  const entrySubmit = '.operator-entry-form button[type=submit]';
-  const plate = '.operator-entry-form input';
-  const type = '.operator-entry-form select:first-of-type';
-  const area = '.operator-fields .field:nth-child(2) select';
+  await choose(type, '');
   await activate(entrySubmit);
   await invalid(plate, 'Nomor plat');
   await fill(plate, 'B9123QA');
@@ -248,6 +268,22 @@ try {
   await key('Enter', 13);
   await focused('#admin-history-results');
   await activate('.admin-menu-toggle');
+  await activate('.admin-sidebar-nav a[href="/admin/log"]');
+  await heading('Log aktivitas');
+  const logStart = '.admin-log-filter input[name="mulai"]';
+  const logEnd = '.admin-log-filter input[name="akhir"]';
+  const nextDay = new Date(Date.parse(fixture.today + 'T00:00:00Z') + 86_400_000).toISOString().slice(0, 10);
+  assert.equal(await evaluate(find(logStart) + '.max'), fixture.today);
+  assert.equal(await evaluate(find(logEnd) + '.max'), fixture.today);
+  await choose(logStart, fixture.today, 'HTMLInputElement');
+  await choose(logEnd, nextDay, 'HTMLInputElement');
+  await activate('.admin-log-filter button[type=submit]');
+  await invalid(logEnd, 'hari ini');
+  await choose(logEnd, fixture.today, 'HTMLInputElement');
+  await activate('.admin-log-filter button[type=submit]');
+  await waitFor(() => fixture.requests.some(call => call.path === '/api/admin/log' &&
+    call.query.mulai === fixture.today && call.query.akhir === fixture.today), 'rentang log WIB');
+  await activate('.admin-menu-toggle');
   await activate('.admin-sidebar-account button');
 
   fixture.failNext({ method: 'GET', path: '/api/laporan/pendapatan' });
@@ -260,6 +296,20 @@ try {
   assert.deepEqual(await evaluate(`[...document.querySelectorAll('.revenue-area-row dt')].map(area => area.textContent)`),
     ['Area A', 'Area B']);
   assert.equal(await evaluate('document.querySelector(".revenue-average").textContent'), 'Rp4.000');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.revenue-filter input[type=date]')].map(input => input.max)`),
+    [fixture.today, fixture.today]);
+  const ownerEnd = '.revenue-filter .field:nth-child(2) input';
+  await choose(ownerEnd, nextDay, 'HTMLInputElement');
+  await activate('.revenue-filter button[type=submit]');
+  await invalid(ownerEnd, 'hari ini');
+  await choose(ownerEnd, fixture.today, 'HTMLInputElement');
+  await cdp('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: profile });
+  await activate('.revenue-export button');
+  const pdfBytes = await waitFor(async () => {
+    try { return await readFile(join(profile, `laporan-ruang-${fixture.today}-${fixture.today}.pdf`)); }
+    catch (error) { if (error.code !== 'ENOENT' && error.code !== 'EBUSY') throw error; }
+  }, 'file PDF Owner');
+  assert.equal(pdfBytes.subarray(0, 5).toString(), '%PDF-');
   await responsive('owner');
   async function reportPanelsShareRow() {
     return evaluate(`(() => {

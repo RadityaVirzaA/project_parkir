@@ -14,6 +14,7 @@ const timeWib = new Intl.DateTimeFormat('id-ID', {
 });
 
 export function formatRupiah(value) {
+  // Gunakan BigInt agar nominal dari string digit tetap tepat saat diformat. #rupiah
   if (typeof value === 'string' && /^\d+$/.test(value)) {
     return `Rp${grouped.format(BigInt(value))}`;
   }
@@ -39,6 +40,7 @@ export function formatDateTime(value) {
   if (!date) return '—';
   const milliseconds = date.getUTCMilliseconds();
   const fraction = milliseconds ? `,${String(milliseconds).padStart(3, '0')}` : '';
+  // Tampilkan tanggal dan jam dalam WIB dengan milidetik jika ada. #tanggal #wib
   return `${dateWib.format(date)}, ${timeWib.format(date)}${fraction} WIB`;
 }
 
@@ -53,6 +55,7 @@ export function formatDuration(value) {
   }
   const seconds = Number(value);
   if (!Number.isSafeInteger(seconds) || seconds < 0) return '—';
+  // Tampilkan detik untuk durasi singkat. Setelah itu gunakan hari, jam, dan menit. #durasi
   if (seconds < 60) return `${seconds} detik`;
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor(seconds / 3600) % 24;

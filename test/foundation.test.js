@@ -1,5 +1,6 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
+import { request as httpRequest } from 'node:http';
 import { hashPassword, verifyPassword, positiveInt, passwordValue, transaction, tokenHash, newToken } from '../src/core.js';
 import { createApp } from '../src/app.js';
 
@@ -41,7 +42,23 @@ async function withApi(pool,run) {
   const server = createApp(pool).listen(0,'127.0.0.1');
   await new Promise(resolve => server.once('listening',resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  try { await run((path,options={}) => fetch(base+path,options)); }
+  // Port loopback yang dipilih Windows dapat masuk daftar port terlarang Fetch.
+  const request = (path, { body, ...options } = {}) => new Promise((resolve, reject) => {
+    const outgoing = httpRequest(base + path, options, async incoming => {
+      try {
+        const chunks = [];
+        for await (const chunk of incoming) chunks.push(chunk);
+        resolve(new Response(chunks.length ? Buffer.concat(chunks) : null, {
+          status: incoming.statusCode, headers: incoming.headers
+        }));
+      } catch (error) {
+        reject(error);
+      }
+    });
+    outgoing.on('error', reject);
+    outgoing.end(body);
+  });
+  try { await run(request); }
   finally { await new Promise(resolve => server.close(resolve)); }
 }
 const bearer = {Authorization:`Bearer ${'a'.repeat(64)}`};
@@ -191,6 +208,7 @@ test('kapasitas di bawah keterisian rollback tanpa UPDATE',async () => {
 test('gagal menyimpan log membatalkan pembuatan area',async()=>{
   const calls=[];
   const c={beginTransaction:async()=>{},commit:async()=>calls.push('commit'),rollback:async()=>calls.push('rollback'),release:()=>{},execute:async sql=>{
+    if(sql.startsWith('SELECT vehicle_type FROM rates')) {calls.push('rate');return [[{vehicle_type:'motor'}]];}
     if(sql.startsWith('INSERT INTO parking_areas')) {calls.push('insert');return [{insertId:7}];}
     if(sql.startsWith('UPDATE parking_areas SET ticket_prefix')) {calls.push('prefix');return [{affectedRows:1}];}
     assert.match(sql, /^INSERT INTO activity_logs/);
@@ -198,8 +216,8 @@ test('gagal menyimpan log membatalkan pembuatan area',async()=>{
     throw new Error('log failure');
   }};
   await withApi({execute:async()=>[[{id:1,role:'admin'}]],getConnection:async()=>c},async request=>{
-    const response=await request('/api/admin/area',{method:'POST',headers:{...bearer,'Content-Type':'application/json'},body:JSON.stringify({name:'A',capacity:5})});
+    const response=await request('/api/admin/area',{method:'POST',headers:{...bearer,'Content-Type':'application/json'},body:JSON.stringify({name:'A',capacity:5,vehicle_type:'motor'})});
     assert.equal(response.status,500);
-    assert.deepEqual(calls,['insert','prefix','audit','rollback']);
+    assert.deepEqual(calls,['rate','insert','prefix','audit','rollback']);
   });
 });

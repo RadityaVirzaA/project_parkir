@@ -5,7 +5,7 @@ import TicketPaper from '../../components/TicketPaper.jsx';
 import { Button, Field, Notice, StatusLabel } from '../../components/ui.jsx';
 import { MetricStrip, RoleArt } from '../../components/role-visuals.jsx';
 import { isUncertain } from '../../lib/api.js';
-import { areaCapacity, summarizeCapacity } from '../../lib/dashboard.js';
+import { areaCapacity, areasForVehicleType, summarizeCapacity } from '../../lib/dashboard.js';
 import { formatVehicleType } from '../../lib/format.js';
 import {
   clearPending, normalizePlate, parkingMessages, readPending, ticketCode, ticketNumber, writePending
@@ -15,10 +15,10 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import '../operations.css';
 
 const emptyMaster = { status: 'loading', areas: [], types: [] };
-const refreshable = ['AREA_UNAVAILABLE', 'AREA_FULL', 'RATE_UNAVAILABLE'];
+const refreshable = ['AREA_UNAVAILABLE', 'AREA_TYPE_MISMATCH', 'AREA_FULL', 'RATE_UNAVAILABLE'];
 
-function CapacityPanel({ master, selected, busy, onRefresh }) {
-  const total = master.status === 'ready' ? summarizeCapacity(master.areas) : null;
+function CapacityPanel({ master, areas, type, selected, busy, onRefresh }) {
+  const total = master.status === 'ready' && areas.length ? summarizeCapacity(areas) : null;
   const current = selected ? areaCapacity(selected) : null;
   return (
     <section className="operator-ink on-asphalt capacity-panel"
@@ -26,7 +26,7 @@ function CapacityPanel({ master, selected, busy, onRefresh }) {
       <div className="capacity-intro">
         <div>
           <h2 id="availability-title">Kapasitas parkir</h2>
-          <p>Ringkasan area aktif</p>
+          {type && <p>Area {formatVehicleType(type)}</p>}
         </div>
         <RoleArt scene="arrival" />
       </div>
@@ -41,7 +41,7 @@ function CapacityPanel({ master, selected, busy, onRefresh }) {
           { label: 'Terisi', value: total.occupied },
           { label: 'Tersedia', value: total.available }
         ]} />}
-        {!total && <Notice tone="warning">Ringkasan kapasitas belum dapat ditampilkan.</Notice>}
+        {areas.length > 0 && !total && <Notice tone="warning">Ringkasan kapasitas belum dapat ditampilkan.</Notice>}
         {current && (
           <div className="capacity-selection">
             <h3>{selected.name}</h3>
@@ -51,9 +51,9 @@ function CapacityPanel({ master, selected, busy, onRefresh }) {
             </p>
           </div>
         )}
-        {master.areas.length ? (
+        {areas.length ? (
           <ul className="capacity-list" aria-label="Keterisian setiap area">
-            {master.areas.map(item => {
+            {areas.map(item => {
               const slots = areaCapacity(item);
               return (
                 <li key={item.id} data-selected={item.id === selected?.id || undefined}>
@@ -70,7 +70,7 @@ function CapacityPanel({ master, selected, busy, onRefresh }) {
               );
             })}
           </ul>
-        ) : <p>Belum ada area parkir aktif.</p>}
+        ) : <p>{type ? 'Belum ada area aktif untuk jenis kendaraan ini.' : 'Pilih jenis kendaraan untuk melihat kapasitas.'}</p>}
       </>}
       {master.status === 'ready' && !master.types.length &&
         <Notice tone="warning">Belum ada tarif aktif untuk jenis kendaraan.</Notice>}
@@ -96,6 +96,7 @@ export default function EntrancePage() {
   const [message, setMessage] = useState(null);
   const [entryErrors, setEntryErrors] = useState({});
   const [lookupError, setLookupError] = useState('');
+  // Buka operasi masuk yang tersimpan untuk akun petugas ini. #pemulihan
   const [pending, setPending] = useState(() => readPending('masuk', user.id));
   const [result, setResult] = useState(null);
   const plateInput = useRef(null);
@@ -108,10 +109,12 @@ export default function EntrancePage() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    // Ambil jenis kendaraan dan area secara bersamaan. #kendaraan-masuk
     Promise.all([api('/parkir/jenis', { signal }), api('/area', { signal })])
       .then(([types, areas]) => {
         if (signal.aborted) return;
         if (!Array.isArray(types?.data) || !Array.isArray(areas?.data)) throw new Error('Data induk tidak dapat dibaca.');
+        // Isi pilihan form dan kosongkan pilihan lama yang sudah tidak tersedia.
         setMaster({ status: 'ready', types: types.data, areas: areas.data });
         setType(current => types.data.some(item => item.vehicle_type === current) ? current : '');
         setArea(current => areas.data.some(item => String(item.id) === current && item.available > 0) ? current : '');
@@ -162,13 +165,16 @@ export default function EntrancePage() {
     saving.current = true;
     setBusy(true);
     setMessage(null);
+    // Simpan isi permintaan dan kuncinya sebelum mengirim data kendaraan masuk. #kendaraan-masuk #pemulihan
     writePending('masuk', user.id, operation);
     try {
       const stored = await storeEntry(api, operation);
       clearPending('masuk', user.id);
       setPending(null);
+      // Tampilkan tiket yang sudah dikonfirmasi oleh API.
       setResult({ ticket: stored, reprint: false });
     } catch (error) {
+      // Pertahankan operasi saat hasil belum jelas agar bisa diperiksa kembali. #pemulihan #error
       if (isUncertain(error) || error.status === 401) {
         setPending(operation);
         setMessage({ tone: 'warning', text: 'Status penyimpanan belum diketahui. Periksa hasil sebelum membuat tiket baru.' });
@@ -187,16 +193,18 @@ export default function EntrancePage() {
   function submitEntry(event) {
     event.preventDefault();
     if (busy || saving.current || pending || !entryReady) return;
+    // Rapikan plat dan periksa plat, jenis kendaraan, serta area. #kendaraan-masuk #plat #validasi
     const normalized = normalizePlate(plate);
     const errors = {};
     if (!normalized) errors.plate = 'Nomor plat harus berisi 3–12 huruf A–Z atau angka.';
     if (!type) errors.type = 'Pilih jenis kendaraan.';
-    if (!area) errors.area = 'Pilih area parkir yang tersedia.';
+    if (!selectedArea || !(selectedArea.available > 0)) errors.area = 'Pilih area parkir yang tersedia untuk jenis kendaraan ini.';
     focusEntryError.current = Object.keys(errors).length > 0;
     setEntryErrors(errors);
     if (focusEntryError.current) {
       return;
     }
+    // Buat kunci permintaan baru dan kirim ID area sebagai angka. #kendaraan-masuk
     void saveEntry({ key: crypto.randomUUID(), body: { plate: normalized, vehicle_type: type, area_id: Number(area) } });
   }
 
@@ -211,6 +219,7 @@ export default function EntrancePage() {
       return;
     }
     setMessage(null);
+    // Buka riwayat jika masukan berupa kode. UUID dicari sebagai satu tiket. #pencarian-tiket #cetak-ulang
     if (code) {
       setHistory(previous => ({ code, revision: (previous?.revision ?? 0) + 1 }));
       return;
@@ -238,6 +247,7 @@ export default function EntrancePage() {
           <div className="operator-ink operator-result-actions on-asphalt no-print">
             {result.reprint ? <p>Gunakan salinan tiket untuk transaksi yang sama.</p> :
               <p>Cetak dan serahkan tiket, lalu buka pintu secara manual.</p>}
+            {/* Buka dialog cetak browser untuk tiket yang sedang ditampilkan. #cetak-tiket */}
             <Button className="operator-action" variant="primary" onClick={() => window.print()}>
               {result.reprint ? 'Cetak ulang tiket' : 'Cetak tiket'} <Printer size={19} aria-hidden="true" />
             </Button>
@@ -250,9 +260,10 @@ export default function EntrancePage() {
     );
   }
 
-  const entryReady = master.status === 'ready' && master.types.length > 0 &&
-    master.areas.some(item => item.available > 0);
-  const selectedArea = master.areas.find(item => String(item.id) === area);
+  const typeReady = master.status === 'ready' && master.types.length > 0;
+  const areas = areasForVehicleType(master.areas, type);
+  const entryReady = typeReady && (!type || areas.some(item => item.available > 0));
+  const selectedArea = areas.find(item => String(item.id) === area && item.available > 0);
 
   return (
     <div className="operator-page">
@@ -316,19 +327,21 @@ export default function EntrancePage() {
               <Field label="Jenis kendaraan" error={entryErrors.type}>
                 <select required value={type} onChange={event => {
                   setType(event.target.value);
+                  setArea('');
                   clearEntryError('type');
-                }} disabled={busy || !entryReady}>
+                  clearEntryError('area');
+                }} disabled={busy || !typeReady}>
                   <option value="">Pilih jenis</option>
                   {master.types.map(item => <option key={item.vehicle_type} value={item.vehicle_type}>{formatVehicleType(item.vehicle_type)}</option>)}
                 </select>
               </Field>
               <Field label="Area parkir" error={entryErrors.area}>
-                <select required value={area} onChange={event => {
+                <select required value={selectedArea ? area : ''} onChange={event => {
                   setArea(event.target.value);
                   clearEntryError('area');
-                }} disabled={busy || !entryReady}>
+                }} disabled={busy || !typeReady || areas.length === 0}>
                   <option value="">Pilih area</option>
-                  {master.areas.map(item => (
+                  {areas.map(item => (
                     <option key={item.id} value={item.id} disabled={item.available <= 0}>
                       {item.name} · {item.available > 0 ? `${item.available} slot tersisa` : 'Penuh'}
                     </option>
@@ -341,7 +354,7 @@ export default function EntrancePage() {
               {busy ? 'Menyimpan tiket…' : 'Terbitkan tiket'} <ArrowRight size={20} aria-hidden="true" />
             </Button>
           </form>
-          <CapacityPanel master={master} selected={selectedArea} busy={busy} onRefresh={refreshMaster} />
+          <CapacityPanel master={master} areas={areas} type={type} selected={selectedArea} busy={busy} onRefresh={refreshMaster} />
         </div>
       )}
     </div>

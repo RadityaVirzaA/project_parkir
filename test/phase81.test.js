@@ -83,7 +83,9 @@ test('Phase 8.1: kode tiket dan riwayat pada InnoDB', {
   await api('POST', '/admin/tarif', { token: admin, status: 201, body: { vehicle_type: 'motor', hourly_rate: 2000 } });
 
   async function addArea(name, capacity) {
-    return (await api('POST', '/admin/area', { token: admin, status: 201, body: { name, capacity } })).data;
+    return (await api('POST', '/admin/area', {
+      token: admin, status: 201, body: { name, capacity, vehicle_type: 'motor' }
+    })).data;
   }
 
   const areaA = await addArea('Area A', 50);
@@ -139,7 +141,7 @@ test('Phase 8.1: kode tiket dan riwayat pada InnoDB', {
       token: admin, status: 400, body: { name: 'Area Di Atas Batas', capacity: 100 },
     });
     assert.equal(incompatible.error.code, 'VALIDATION_ERROR');
-    const [{ insertId }] = await pool.execute('INSERT INTO parking_areas (name,capacity) VALUES (?,100)', ['Area Lama Besar']);
+    const [{ insertId }] = await pool.execute("INSERT INTO parking_areas (name,capacity,vehicle_type) VALUES (?,100,'motor')", ['Area Lama Besar']);
     assert.equal((await enter('A81LARGEX', { id: insertId }, { status: 409 })).error.code, 'AREA_CAPACITY_UNSUPPORTED');
     await pool.execute('DELETE FROM parking_areas WHERE id=?', [insertId]);
   });
@@ -266,7 +268,7 @@ test('Phase 8.1: kode tiket dan riwayat pada InnoDB', {
     }
   });
 
-  await t.test('tiket lama tanpa kode tetap ditemukan, dibayar, dan disalin menurut UUID atau plat', async () => {
+  await t.test('tiket lama tanpa kode di area nonaktif tetap ditemukan, dibayar, dan disalin', async () => {
     const area = await addArea('Area Uji Legacy', 2);
     const { data: vehicle } = await api('POST', '/admin/kendaraan', {
       token: admin, status: 201, body: { plate: 'L81LEGACY', vehicle_type: 'motor' },
@@ -277,7 +279,7 @@ test('Phase 8.1: kode tiket dan riwayat pada InnoDB', {
       'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(3),?)',
       [uuid, vehicle.id, vehicle.plate, 'motor', area.id, area.name, users.petugas_masuk.id, 2000],
     );
-    await pool.execute('UPDATE parking_areas SET occupied=1 WHERE id=?', [area.id]);
+    await pool.execute('UPDATE parking_areas SET occupied=1,active=0,vehicle_type=NULL WHERE id=?', [area.id]);
     const legacy = await fromUuid(uuid);
     assert.equal(legacy.ticket_code, null);
     assert.equal(legacy.status, 'MASUK');

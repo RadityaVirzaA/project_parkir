@@ -6,6 +6,7 @@ const ticketCodePattern = /^[A-Za-z]{1,8}-(?:0[1-9]|[1-9][0-9])$/;
 const memory = new Map();
 
 export function normalizePlate(value) {
+  // Hapus spasi lalu terima 3 sampai 12 huruf A–Z atau angka. #plat
   const plate = value.replace(/\s/g, '');
   return /^[A-Za-z0-9]{3,12}$/.test(plate) ? plate.toUpperCase() : '';
 }
@@ -26,6 +27,7 @@ export function ticketReference(ticket) {
 }
 
 export function exitVerification(ticket, plate, { compareEntry = false, entryConfirmed = false } = {}) {
+  // Wajibkan konfirmasi waktu masuk jika petugas mencari lewat alur kode. #verifikasi
   if (compareEntry && (!entryConfirmed || !ticketCode(ticket.ticket_code) || !isTime(ticket.entry_at))) {
     return null;
   }
@@ -41,6 +43,7 @@ export function parseCash(value) {
 
 export function paymentTender(value, fee, minimum = 0) {
   const amount = parseCash(value);
+  // Kurangi tagihan dari tunai dan periksa batas tunai saat pemulihan. #kembalian #pembayaran
   const balance = amount === null ? null : BigInt(amount) - BigInt(fee);
   const belowMinimum = amount !== null && amount < minimum;
   return { amount, balance, belowMinimum, ready: balance !== null && balance >= 0n && !belowMinimum };
@@ -124,6 +127,7 @@ function isPending(operation, record) {
 
 export function readPending(operation, userId) {
   const key = pendingKey(operation, userId);
+  // Gunakan rekaman di memori atau baca dari penyimpanan tab. #penyimpanan-tab #pemulihan
   if (memory.has(key)) return memory.get(key);
   try {
     const record = JSON.parse(window.sessionStorage.getItem(key));
@@ -135,6 +139,7 @@ export function readPending(operation, userId) {
 
 export function writePending(operation, userId, record) {
   const key = pendingKey(operation, userId);
+  // Simpan operasi berdasarkan jenis dan akun agar bisa dipakai saat pemulihan.
   memory.set(key, record);
   try {
     window.sessionStorage.setItem(key, JSON.stringify(record));
@@ -156,6 +161,7 @@ export function clearPending(operation, userId) {
 export const parkingMessages = {
   RATE_UNAVAILABLE: 'Tarif aktif untuk jenis ini tidak tersedia. Pilih jenis kendaraan lain.',
   AREA_UNAVAILABLE: 'Area tidak tersedia. Pilih area parkir lain.',
+  AREA_TYPE_MISMATCH: 'Area parkir tidak sesuai dengan jenis kendaraan. Pilih area yang sesuai.',
   AREA_FULL: 'Area penuh. Pilih area parkir lain.',
   AREA_CAPACITY_UNSUPPORTED: 'Kapasitas area melebihi 99. Pilih area lain dan beri tahu Admin.',
   ALREADY_PARKED: 'Kendaraan masih tercatat parkir. Periksa tiket sebelumnya.',

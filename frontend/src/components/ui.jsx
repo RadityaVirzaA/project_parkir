@@ -11,10 +11,12 @@ export function Button({ className = '', variant = 'secondary', type = 'button',
 
 export function Field({ id, label, hint, error, children, action, actionPlacement = 'adjacent', className = '' }) {
   const generatedId = useId();
+  // Hubungkan label, petunjuk, dan pesan galat ke ID kontrol yang sama. #komponen
   const controlId = id ?? children.props.id ?? generatedId;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
   const description = [errorId, children.props['aria-describedby'], hintId].filter(Boolean).join(' ');
+  // Tambahkan atribut aksesibilitas pada input atau select yang diberikan. #aksesibilitas
   const control = cloneElement(children, {
     id: controlId,
     className: `field-control ${children.props.className ?? ''}`,
@@ -35,6 +37,7 @@ export function Field({ id, label, hint, error, children, action, actionPlacemen
 }
 
 export function Notice({ children, tone = 'info', role = tone === 'error' ? 'alert' : 'status', className = '' }) {
+  // Tampilkan pesan dengan peran alert atau status sesuai jenisnya. #komponen #umpan-balik
   return <div className={`notice ${className}`} data-tone={tone} role={role}>{children}</div>;
 }
 
@@ -43,5 +46,6 @@ export function StatusLabel({ children, tone = 'neutral', className = '' }) {
 }
 
 export function LoadingIndicator() {
+  // Render ikon pemuatan. Teks status berasal dari komponen pemanggil. #loading
   return <LoaderCircle className="loading-indicator" size={18} aria-hidden="true" />;
 }

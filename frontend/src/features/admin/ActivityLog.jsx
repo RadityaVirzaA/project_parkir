@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Button, LoadingIndicator, Notice } from '../../components/ui.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { Button, Field, LoadingIndicator, Notice } from '../../components/ui.jsx';
 import { MetricStrip } from '../../components/role-visuals.jsx';
 import { formatDateTime, formatRupiah, formatVehicleType } from '../../lib/format.js';
 import { roles } from '../../lib/roles.js';
+import { firstReportDate, useTodayWib, validateReportRange } from '../../lib/wib-dates.js';
 import { isActive, nextLogPath } from './adminModel.js';
 import { AdminHeading } from './AdminOverview.jsx';
 
@@ -93,6 +94,7 @@ function LogRegister({ rows, actors }) {
             <tr key={row.id} role="row">
               <td role="cell" headers="log-time" className="admin-log-time-cell">
                 <span className="admin-mobile-label" aria-hidden="true">Waktu (WIB)</span>
+                {/* Tampilkan waktu dalam WIB dan simpan waktu asli pada atribut dateTime. #tanggal #log-aktivitas #wib */}
                 <time className="type-code admin-log-time" dateTime={row.created_at}>{formatDateTime(row.created_at)}</time>
               </td>
               <td role="cell" headers="log-user" className="admin-log-actor">
@@ -119,11 +121,16 @@ function LogRegister({ rows, actors }) {
 }
 
 export function ActivityLog({ api }) {
+  const maxDate = useTodayWib();
   const [rows, setRows] = useState([]);
+  // Simpan penanda halaman log berikutnya dari API. #paginasi
   const [cursor, setCursor] = useState(null);
   const [actors, setActors] = useState(() => new Map());
-  const [job, setJob] = useState({ before: null });
+  const [dates, setDates] = useState({ mulai: '', akhir: '' });
+  const [fieldError, setFieldError] = useState(null);
+  const [job, setJob] = useState({ before: null, range: {} });
   const [phase, setPhase] = useState('loading');
+  const currentRequest = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -138,10 +145,13 @@ export function ActivityLog({ api }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    api(nextLogPath(job.before), { signal: controller.signal }).then(payload => {
+    currentRequest.current = controller;
+    // Ambil halaman log dengan penanda before jika sudah ada. #log-aktivitas #paginasi
+    api(nextLogPath(job.before, job.range), { signal: controller.signal }).then(payload => {
       if (!Array.isArray(payload.data)) throw new Error('Daftar log tidak dapat dibaca.');
       if (!controller.signal.aborted) {
         const { data, next_before: before } = payload;
+        // Ganti daftar pada pemuatan pertama atau tambahkan baris halaman berikutnya. #log-aktivitas #paginasi
         setRows(current => job.before === null ? data : [...current, ...data]);
         setCursor(before === null || before === undefined ? null : String(before));
         setPhase('ready');
@@ -152,26 +162,62 @@ export function ActivityLog({ api }) {
     return () => controller.abort();
   }, [api, job]);
 
-  function load(before) {
+  function load(before, range = job.range) {
+    currentRequest.current?.abort();
     setPhase('loading');
-    setJob({ before });
+    setJob({ before, range });
+  }
+
+  function updateDate(field, value) {
+    setDates(current => ({ ...current, [field]: value }));
+    setFieldError(null);
+  }
+
+  function applyFilter(event) {
+    event.preventDefault();
+    const inputs = event.currentTarget.elements;
+    const filtering = dates.mulai || dates.akhir ||
+      inputs.namedItem('mulai').validity.badInput || inputs.namedItem('akhir').validity.badInput;
+    const invalid = filtering ? validateReportRange(dates) : null;
+    setFieldError(invalid);
+    if (invalid) {
+      inputs.namedItem(invalid.field).focus();
+      return;
+    }
+    setRows([]);
+    setCursor(null);
+    load(null, filtering ? dates : {});
   }
 
   return (
     <section className="admin-page" aria-labelledby="activity-title">
       <AdminHeading id="activity-title" title="Log aktivitas"
         description="Telusuri tindakan pengguna berdasarkan waktu dan akun pelaku." />
+      <form className="admin-log-filter" onSubmit={applyFilter} noValidate>
+        <Field label="Tanggal Awal" error={fieldError?.field === 'mulai' ? fieldError.text : undefined}>
+          <input type="date" name="mulai" min={firstReportDate} max={maxDate}
+            value={dates.mulai} onChange={event => updateDate('mulai', event.target.value)} />
+        </Field>
+        <Field label="Tanggal Akhir" error={fieldError?.field === 'akhir' ? fieldError.text : undefined}>
+          <input type="date" name="akhir" min={firstReportDate} max={maxDate}
+            value={dates.akhir} onChange={event => updateDate('akhir', event.target.value)} />
+        </Field>
+        <Button type="submit" variant="primary">Tampilkan</Button>
+      </form>
       {(phase === 'ready' || rows.length > 0) && <MetricStrip className="admin-metrics"
         label="Ringkasan log aktivitas" items={[{ label: 'Log yang telah dimuat', value: rows.length }]} />}
       {rows.length > 0 && <LogRegister rows={rows} actors={actors} />}
       {phase === 'loading' && <Notice className="inline-status"><LoadingIndicator /> Memuat log aktivitas…</Notice>}
-      {phase === 'ready' && rows.length === 0 && <p className="admin-empty">Belum ada log aktivitas.</p>}
+      {phase === 'ready' && rows.length === 0 && <p className="admin-empty">
+        {job.range.mulai ? 'Tidak ada log aktivitas pada rentang ini.' : 'Belum ada log aktivitas.'}
+      </p>}
       {phase === 'failed' && (
         <div className="form-stack admin-list-actions">
           <Notice tone="error">Log aktivitas gagal dimuat.</Notice>
           <Button onClick={() => load(job.before)}>Coba lagi</Button>
         </div>
       )}
+      {/* Tawarkan halaman berikutnya selama kursor tersedia dan pemuatan tidak gagal. #paginasi */}
       {phase !== 'failed' && cursor !== null && (
         <div className="admin-pages">
           <Button onClick={() => load(cursor)} disabled={phase === 'loading'}>Muat log berikutnya</Button>

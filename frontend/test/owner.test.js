@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { averageRevenue, loadDailyRevenue, loadReport, loadRevenueBreakdown, todayWib, validateReportRange } from '../src/features/owner/report.js';
+import { averageRevenue, loadDailyRevenue, loadReport, loadReportTransactions, loadRevenueBreakdown } from '../src/features/owner/report.js';
+import { createReportPdf } from '../src/features/owner/reportPdf.js';
 import { request } from '../src/lib/api.js';
+import { millisecondsToNextWibDay, todayWib, validateReportRange } from '../src/lib/wib-dates.js';
 import { startFixture, testCredentials, testTickets } from './support/api-fixture.mjs';
 
 test('tanggal WIB, kalender yang valid, dan urutan rentang', () => {
@@ -10,7 +12,19 @@ test('tanggal WIB, kalender yang valid, dan urutan rentang', () => {
   assert.equal(todayWib(new Date('2026-11-23T17:00:00Z')), '2026-11-24');
   assert.equal(validateReportRange({ mulai: '2024-02-29', akhir: '2024-02-29' }), null);
   assert.equal(validateReportRange({ mulai: '2026-02-29', akhir: '2026-03-01' }).field, 'mulai');
-  assert.equal(validateReportRange({ mulai: '2026-11-25', akhir: '2026-11-24' }).field, 'akhir');
+  assert.equal(validateReportRange({ mulai: '2026-11-25', akhir: '2026-11-24' }, new Date('2026-12-10T12:00:00Z')).field, 'akhir');
+});
+
+test('batas date picker bergerak pada tengah malam WIB dan validasi memakai waktu submit', () => {
+  const before = new Date('2026-12-10T16:59:59.999Z');
+  const midnight = new Date('2026-12-10T17:00:00Z');
+  assert.equal(todayWib(before), '2026-12-10');
+  assert.equal(millisecondsToNextWibDay(before), 1);
+  assert.equal(todayWib(midnight), '2026-12-11');
+  assert.equal(millisecondsToNextWibDay(midnight), 86_400_000);
+  const range = { mulai: '2026-12-10', akhir: '2026-12-11' };
+  assert.match(validateReportRange(range, before).text, /hari ini/);
+  assert.equal(validateReportRange(range, midnight), null);
 });
 
 test('total rekap server mencakup transaksi di luar halaman dan tetap utuh sebagai desimal', async t => {
@@ -111,4 +125,59 @@ test('rata-rata rupiah dibulatkan tanpa kehilangan presisi atau membagi nol', ()
   assert.equal(averageRevenue('5', 2), 3n);
   assert.equal(averageRevenue('10', 3), 3n);
   assert.equal(averageRevenue('9007199254740995', 2), 4503599627370498n);
+});
+
+test('PDF mencakup seluruh halaman API, tabel lintas halaman, dan nominal BigInt', async () => {
+  const transactions = Array.from({ length: 70 }, (_, index) => ({
+    id: 70 - index, ticket_code: `A-${String(70 - index).padStart(2, '0')}`, plate: `B${70 - index}UJI`,
+    vehicle_type: 'motor', area_name: 'Area A', entry_at: '2026-12-10T11:00:00Z', exit_at: '2026-12-10T12:00:00Z',
+    fee: index === 0 ? '9007199254740993' : '1000'
+  }));
+  const summary = {
+    mulai: '2026-12-10', akhir: '2026-12-10', timezone: 'Asia/Jakarta', count: 70, limit: 30,
+    total_revenue: '9007199254809993'
+  };
+  const pageAt = page => ({
+    ...summary, page, transactions: transactions.slice((page - 1) * summary.limit, page * summary.limit)
+  });
+  const calls = [];
+  const api = async path => {
+    const page = Number(new URL(path, 'http://localhost').searchParams.get('page'));
+    calls.push(page);
+    return { data: pageAt(page) };
+  };
+  const rows = await loadReportTransactions(api, pageAt(2));
+  assert.deepEqual(rows, transactions);
+  assert.deepEqual(calls, [1, 2, 3, 2]);
+  const pdf = createReportPdf(summary, rows);
+  assert.ok(pdf.getNumberOfPages() > 1);
+  const output = pdf.output();
+  assert.match(output, /^%PDF-/);
+  assert.match(output, /A-70/);
+  assert.match(output, /B70UJI/);
+  assert.match(output, /B1UJI/);
+  assert.match(output, /Rp9\.007\.199\.254\.809\.993/);
+  assert.equal((output.match(/Waktu keluar/g) ?? []).length, pdf.getNumberOfPages());
+});
+
+test('ekspor ditolak saat ringkasan berubah, halaman kurang, atau transaksi terduplikasi', async () => {
+  const row = {
+    id: 2, fee: '1000', plate: 'B123UJI', area_name: 'Area A', vehicle_type: 'motor',
+    entry_at: '2026-12-10T11:00:00.000Z', exit_at: '2026-12-10T12:00:00.000Z'
+  };
+  const first = {
+    mulai: '2026-12-10', akhir: '2026-12-10', timezone: 'Asia/Jakarta', page: 1, limit: 1,
+    count: 2, total_revenue: '2000', transactions: [row]
+  };
+  const second = { ...first, page: 2, transactions: [{ ...row, id: 1 }] };
+  for (const pages of [
+    [first, { ...second, count: 3 }],
+    [first, { ...second, transactions: [] }],
+    [first, { ...second, transactions: [row] }],
+    [first, { ...second, transactions: [{ ...second.transactions[0], plate: undefined }] }],
+    [first, second, { ...first, total_revenue: '3000' }]
+  ]) {
+    await assert.rejects(loadReportTransactions(async () => ({ data: pages.shift() }), first),
+      { code: 'REPORT_CHANGED' });
+  }
 });

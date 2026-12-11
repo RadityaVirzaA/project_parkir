@@ -68,6 +68,7 @@ export default function ExitPage() {
   const [entryConfirmed, setEntryConfirmed] = useState(false);
   const [quote, setQuote] = useState(null);
   const [receipt, setReceipt] = useState(null);
+  // Muat operasi keluar yang masih perlu diperiksa untuk akun ini. #pemulihan
   const [pending, setPending] = useState(() => readPending('keluar', user.id));
   const [reviewingQuote, setReviewingQuote] = useState(false);
   const [operationInProgress, setBusy] = useState(false);
@@ -83,6 +84,7 @@ export default function ExitPage() {
   const invalidControl = useRef(null);
   const paymentInFlight = useRef(false);
   const minimumCash = reviewingQuote ? pending.body.cash_received : 0;
+  // Hitung kembalian dan kesiapan bayar dari tunai serta estimasi. #kembalian #pembayaran
   const tender = quote ? paymentTender(cash, quote.fee, minimumCash) : null;
   const cancellationBlocked = Boolean(pending || cash.trim());
 
@@ -205,6 +207,7 @@ export default function ExitPage() {
     setBusy(true);
     setMessage(null);
     try {
+      // Cari lewat UUID lengkap atau cari tiket aktif lewat kode maupun plat. #kendaraan-keluar #pencarian-tiket
       const stored = number ? await findTicket(api, number) :
         await findActiveTicket(api, code ? { code } : { plate: queryPlate });
       await selectTicket(stored, Boolean(code));
@@ -220,6 +223,7 @@ export default function ExitPage() {
   async function verifyPlate(event) {
     event.preventDefault();
     if (busy) return;
+    // Siapkan plat fisik dan waktu masuk bila alur meminta konfirmasi tiket cetak. #verifikasi #plat
     const check = exitVerification(ticket, normalizePlate(plate), { compareEntry, entryConfirmed });
     if (!check) {
       invalidControl.current = entryCheck;
@@ -234,9 +238,11 @@ export default function ExitPage() {
     setBusy(true);
     setMessage(null);
     try {
+      // Kirim data verifikasi dan periksa estimasi yang dikembalikan API. #verifikasi #estimasi
       const estimate = confirmedQuote(await api(`/parkir/${ticket.id}/estimasi-keluar`, {
         method: 'POST', body: check
       }));
+      // Simpan estimasi agar durasi, biaya, dan form tunai bisa ditampilkan. #estimasi #biaya #durasi
       setQuote(estimate);
       requestAnimationFrame(() => cashInput.current?.focus());
       if (reviewingQuote) {
@@ -294,6 +300,7 @@ export default function ExitPage() {
 
   async function submitPayment(event) {
     event.preventDefault();
+    // Terima konfirmasi hanya saat tiket masih aktif, tunai cukup, dan layar siap. #kendaraan-keluar #pembayaran #transaksi-ganda #status-transaksi
     if (busy || paymentInFlight.current || !tender?.ready || ticket?.status !== 'MASUK' || (pending && !reviewingQuote)) return;
     const operation = {
       key: crypto.randomUUID(), id: ticket.id, ticket: ticket.ticket,
@@ -303,12 +310,14 @@ export default function ExitPage() {
     paymentInFlight.current = true;
     setBusy('saving');
     setMessage(null);
+    // Simpan identitas tiket, estimasi, dan tunai sebelum mengirim pembayaran. #pembayaran #pemulihan
     writePending('keluar', user.id, operation);
     try {
       showReceipt(await storePayment(api, operation));
     } catch (error) {
       if (isUncertain(error) || error.status === 401 ||
           ['QUOTE_CHANGED', 'ALREADY_EXITED', 'IDEMPOTENCY_CONFLICT'].includes(error.code)) {
+        // Tahan operasi yang perlu diperiksa sebelum pembayaran diulang. #pemulihan
         holdForRecovery(operation);
       } else {
         if (reviewingQuote) writePending('keluar', user.id, pending);
@@ -331,6 +340,7 @@ export default function ExitPage() {
     setBusy(true);
     setMessage(null);
     try {
+      // Periksa transaksi lama sebelum memilih struk atau estimasi ulang. #pemulihan
       const checked = await recoverPayment(api, pending);
       if (checked.receipt) {
         showReceipt(checked.receipt);
@@ -338,6 +348,7 @@ export default function ExitPage() {
         setTicket(checked.review);
         setQuote(null);
         setPlate('');
+        // Isi tunai dari rekaman lama saat petugas perlu memeriksa tagihan baru.
         setCash(String(pending.body.cash_received));
         setCompareEntry(false);
         setReviewingQuote(true);
@@ -380,6 +391,7 @@ export default function ExitPage() {
               <p className="operator-number">{formatRupiah(receipt.ticket.change_due)}</p>
               <p>Cetak dan serahkan struk. Buka pintu secara manual.</p>
             </>}
+            {/* Cetak struk transaksi yang ditampilkan lewat dialog browser. #cetak-struk #cetak-ulang */}
             <Button className="operator-action" variant="primary" onClick={() => window.print()}>
               {receipt.reprint ? 'Cetak ulang struk' : 'Cetak struk'} <Printer size={19} aria-hidden="true" />
             </Button>
@@ -532,6 +544,7 @@ export default function ExitPage() {
                 {quote ? (
                   <>
                     <dl className="payment-facts">
+                      {/* Tampilkan durasi dan jam ditagih dari estimasi yang disimpan. #durasi */}
                       <div><dt>Durasi parkir</dt><dd className="type-code">{formatDuration(quote.duration_seconds)}</dd></div>
                       <div><dt>Tarif saat masuk</dt><dd className="type-code">{formatRupiah(ticket.hourly_rate)}/jam</dd></div>
                       <div><dt>Jam ditagih</dt><dd className="type-code">{quote.billed_hours} jam</dd></div>

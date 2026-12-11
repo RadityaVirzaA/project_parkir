@@ -62,6 +62,7 @@ export async function migrateTicketCodes(connection, makeBackup) {
   if (inconsistent.length) {
     throw new Error('Keterisian perlu direkonsiliasi pada ' + inconsistent.map(area => area.name).join(', '));
   }
+  // #migrasi-tiket Periksa kolom dan prefiks yang sudah ada agar eksekusi ulang aman pada skema lengkap.
   const missingAreaColumns = await needsColumns(connection, 'parking_areas', columnsToAdd.parking_areas);
   const missingTicketColumns = await needsColumns(connection, 'parking_transactions', columnsToAdd.parking_transactions);
   const [unassigned] = missingAreaColumns ? [areas] : await connection.query(
@@ -71,6 +72,7 @@ export async function migrateTicketCodes(connection, makeBackup) {
     await verifyIndexes(connection);
     return { changed: false };
   }
+  // Lakukan backup sebelum DDL. Kolom kode baru membolehkan data kunjungan lama tetap kosong.
   await makeBackup();
   if (missingAreaColumns) {
     await connection.query(`ALTER TABLE parking_areas
@@ -88,6 +90,7 @@ export async function migrateTicketCodes(connection, makeBackup) {
       ADD INDEX plate_history (plate,status,id)`);
   }
   await verifyIndexes(connection);
+  // Isi prefiks lama dalam transaksi tersendiri setelah perubahan struktur dan indeks.
   await connection.beginTransaction();
   try {
     for (const area of unassigned) await assignAreaPrefix(connection, area.id, area.name);

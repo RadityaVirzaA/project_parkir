@@ -23,3 +23,7 @@ export function summarizeCapacity(areas) {
   }
   return totals;
 }
+
+export function areasForVehicleType(areas, type) {
+  return type ? areas.filter(area => area.vehicle_type === type) : [];
+}

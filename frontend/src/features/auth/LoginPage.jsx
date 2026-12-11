@@ -30,6 +30,7 @@ function loginErrorMessage(error) {
 
 export default function LoginPage() {
   const { signIn, sessionMessage } = useAuth();
+  // Simpan isian login agar React memperbarui form saat pengguna mengetik. #login #state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
@@ -57,8 +58,10 @@ export default function LoginPage() {
   }
 
   async function submit(event) {
+    // Tahan pengiriman bawaan form agar halaman tetap terbuka.
     event.preventDefault();
     if (sending.current) return;
+    // Rapikan nama pengguna dan periksa isian yang kosong. #login #validasi
     const cleanUsername = username.trim();
     const errors = {};
     if (!cleanUsername) errors.username = 'Masukkan nama pengguna.';
@@ -75,9 +78,11 @@ export default function LoginPage() {
     setVisible(false);
     setFieldErrors({});
     try {
+      // Kirim kredensial setelah pemeriksaan form lolos. #login
       await signIn({ username: cleanUsername, password });
     } catch (error) {
       focusTarget.current = passwordInput.current;
+      // Ubah galat login menjadi pesan yang dapat dibaca pengguna. #error #pesan-gagal
       setSubmitError(loginErrorMessage(error));
     } finally {
       sending.current = false;
@@ -95,6 +100,7 @@ export default function LoginPage() {
             <h1 id="login-title">Masuk</h1>
             <p>Gunakan akun operasional Anda.</p>
           </header>
+          {/* Hubungkan form ke submit dan tandai kondisi saat permintaan login berjalan. #login #loading */}
           <form className="form-stack" onSubmit={submit} aria-busy={pending} noValidate>
             <Field id="username" label="Nama pengguna" error={fieldErrors.username}>
               <input

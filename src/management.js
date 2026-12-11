@@ -2,14 +2,26 @@
 import { one, plateNumber, vehicleType } from './parking.js';
 import { parkingHistory, shortTicketCode } from './tickets.js';
 
-async function requireActiveRate(connection, type) {
+export async function requireActiveRate(connection, type) {
   if (!await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? AND active=1 LOCK IN SHARE MODE', [type])) {
+    // Kunci bersama tarif aktif agar tarif tetap tersedia saat data kendaraan disimpan.
     throw new AppError(409, 'RATE_UNAVAILABLE', 'Jenis kendaraan aktif tidak tersedia');
   }
 }
 
-export function reportRange(start, end) {
+const wibCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta', calendar: 'iso8601', numberingSystem: 'latn',
+  year: 'numeric', month: '2-digit', day: '2-digit'
+});
+
+export function todayWib(now = new Date()) {
+  const parts = Object.fromEntries(wibCalendar.formatToParts(now).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function reportRange(start, end, now = new Date()) {
   function midnight(value) {
+    // #tanggal-wib Validasi tanggal kalender lalu ubah tengah malam WIB menjadi waktu UTC.
     requireValue(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value), 'Tanggal harus YYYY-MM-DD');
     const utc = new Date(value + 'T00:00:00.000Z');
     requireValue(Number.isFinite(+utc) && utc.toISOString().slice(0, 10) === value &&
@@ -18,7 +30,10 @@ export function reportRange(start, end) {
   }
   const from = midnight(start);
   const last = midnight(end);
+  const today = todayWib(now);
+  requireValue(start <= today && end <= today, 'Tanggal tidak boleh melewati hari ini (WIB)');
   requireValue(last >= from, 'akhir harus sama atau setelah mulai');
+  // Batas akhir adalah tengah malam hari berikutnya agar tanggal akhir ikut dihitung.
   return [from, new Date(+last + 86400000)];
 }
 
@@ -31,6 +46,7 @@ export function registerManagement(app, pool, allow) {
   app.post('/api/admin/tarif', async (req, res) => {
     const type = vehicleType(req.body?.vehicle_type);
     const rate = positiveInt(req.body?.hourly_rate, 'hourly_rate');
+    // #crud-tarif Simpan tarif dan log pembuatannya dalam satu transaksi.
     await transaction(pool, async connection => {
       await connection.execute('INSERT INTO rates (vehicle_type,hourly_rate) VALUES (?,?)', [type, rate]);
       await audit(connection, req.user.id, 'RATE_CREATE', type, { hourly_rate: rate });
@@ -44,6 +60,7 @@ export function registerManagement(app, pool, allow) {
     const active = req.body?.active;
     requireValue(typeof active === 'boolean', 'active harus boolean');
     await transaction(pool, async connection => {
+      // Kunci tarif sebelum memperbarui nominal atau statusnya.
       const row = await one(connection, 'SELECT vehicle_type FROM rates WHERE vehicle_type=? FOR UPDATE', [type]);
       if (!row) throw new AppError(404, 'NOT_FOUND', 'Tarif tidak ditemukan');
       await connection.execute('UPDATE rates SET hourly_rate=?,active=? WHERE vehicle_type=?', [rate, active, type]);
@@ -57,6 +74,7 @@ export function registerManagement(app, pool, allow) {
     await transaction(pool, async connection => {
       const rate = await one(connection, 'SELECT hourly_rate,active FROM rates WHERE vehicle_type=? FOR UPDATE', [type]);
       if (!rate) throw new AppError(404, 'NOT_FOUND', 'Tarif tidak ditemukan');
+      // Penghapusan dibatasi foreign key bila jenis tarif masih dipakai kendaraan atau transaksi.
       await connection.execute('DELETE FROM rates WHERE vehicle_type=?', [type]);
       await audit(connection, req.user.id, 'RATE_DELETE', type, rate);
     });
@@ -66,6 +84,7 @@ export function registerManagement(app, pool, allow) {
   app.get('/api/admin/kendaraan', async (req, res) => {
     const { page, limit, offset } = pagination(req.query);
     const params = [];
+    // #cari-kendaraan Filter plat bersifat cocok persis. Limit dan offset menentukan halaman.
     const filter = req.query.plate === undefined ? '' : ' WHERE plate=?';
     if (filter) params.push(plateNumber(req.query.plate));
     const [rows] = await pool.execute('SELECT id,plate,vehicle_type FROM vehicles'+filter+' ORDER BY id DESC LIMIT ? OFFSET ?',
@@ -77,6 +96,7 @@ export function registerManagement(app, pool, allow) {
     const plate = plateNumber(req.body?.plate);
     const type = vehicleType(req.body?.vehicle_type);
     const data = await transaction(pool, async connection => {
+      // #crud-kendaraan Kendaraan baru harus menunjuk jenis dengan tarif aktif.
       await requireActiveRate(connection, type);
       const [insert] = await connection.execute('INSERT INTO vehicles (plate,vehicle_type) VALUES (?,?)', [plate, type]);
       const created = { id: insert.insertId, plate, vehicle_type: type };
@@ -92,12 +112,14 @@ export function registerManagement(app, pool, allow) {
     const type = req.body?.vehicle_type === undefined ? null : vehicleType(req.body.vehicle_type);
     requireValue(plate !== null || type !== null, 'Isi plate atau vehicle_type');
     const data = await transaction(pool, async connection => {
+      // Saat jenis diubah, cek tarif baru. Kendaraan yang masih parkir tidak bisa dikoreksi.
       if (type) await requireActiveRate(connection, type);
       const current = await one(connection, 'SELECT id,plate,vehicle_type FROM vehicles WHERE id=? FOR UPDATE', [id]);
       if (!current) throw new AppError(404, 'NOT_FOUND', 'Kendaraan tidak ditemukan');
       if (await one(connection, 'SELECT id FROM parking_transactions WHERE active_vehicle_id=?', [id])) {
         throw new AppError(409, 'ALREADY_PARKED', 'Kendaraan aktif tidak dapat dikoreksi');
       }
+      // Simpan koreksi pada ID yang sama dan tulis data sebelum serta sesudah ke log.
       const updated = { id, plate: plate ?? current.plate, vehicle_type: type ?? current.vehicle_type };
       await connection.execute('UPDATE vehicles SET plate=?,vehicle_type=? WHERE id=?', [updated.plate, updated.vehicle_type, id]);
       await audit(connection, req.user.id, 'VEHICLE_UPDATE', id, { before: current, after: updated });
@@ -112,6 +134,7 @@ export function registerManagement(app, pool, allow) {
       // Kunci kendaraan sebelum membaca riwayat agar pencatatan masuk tidak dapat menyisipkan transaksi baru.
       const current = await one(connection, 'SELECT id,plate,vehicle_type FROM vehicles WHERE id=? FOR UPDATE', [id]);
       if (!current) throw new AppError(404, 'NOT_FOUND', 'Kendaraan tidak ditemukan');
+      // Riwayat parkir melindungi kendaraan dari penghapusan meskipun parkir sudah selesai.
       if (await one(connection, 'SELECT id FROM parking_transactions WHERE vehicle_id=? LIMIT 1', [id])) {
         throw new AppError(409, 'DATA_IN_USE', 'Kendaraan memiliki riwayat transaksi');
       }
@@ -126,6 +149,7 @@ export function registerManagement(app, pool, allow) {
     requireValue(plate === undefined || code === undefined, 'Cari berdasarkan plat atau kode tiket');
     const conditions = [];
     const params = [];
+    // #riwayat-admin Susun klausa tetap dari filter yang dipilih dan ikat nilai filter sebagai parameter.
     if (plate !== undefined) {
       conditions.push('plate=?');
       params.push(plateNumber(plate));
@@ -149,8 +173,10 @@ export function registerManagement(app, pool, allow) {
     const { mulai, akhir } = req.query;
     const { page, limit, offset } = pagination(req.query);
     const range = reportRange(mulai, akhir);
+    // #rekap-owner Pilih kunjungan selesai menurut waktu keluar dalam rentang WIB yang dikonversi.
     const where = " FROM parking_transactions WHERE status='KELUAR' AND exit_at>=? AND exit_at<?";
     const data = await transaction(pool, async connection => {
+      // Ringkasan menjumlahkan semua hasil. LIMIT dan OFFSET hanya membatasi daftar transaksi.
       const summary = await one(connection, 'SELECT COUNT(*) AS count,CAST(COALESCE(SUM(fee),0) AS CHAR) AS total_revenue'+where, range);
       const [transactions] = await connection.execute(
         'SELECT id,ticket,ticket_code,plate,vehicle_type,area_id,area_name,entry_at,exit_at,fee'+where+' ORDER BY exit_at DESC,id DESC LIMIT ? OFFSET ?',

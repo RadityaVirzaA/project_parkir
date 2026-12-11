@@ -15,6 +15,7 @@ export default function TicketHistory({ api, code, onChoose, chooseClosedLabel, 
 
   useEffect(() => {
     const controller = new AbortController();
+    // Ambil satu halaman riwayat transaksi untuk kode yang dipilih. #riwayat-tiket #pencarian-tiket
     listTicketHistory(api, code, request.page, controller.signal).then(
       report => {
         if (!controller.signal.aborted) setState({ status: 'ready', report });
@@ -34,6 +35,7 @@ export default function TicketHistory({ api, code, onChoose, chooseClosedLabel, 
   }
 
   const { report } = state;
+  // Hitung jumlah halaman dari total transaksi dan batas per halaman. #paginasi
   const pages = report ? Math.ceil(report.count / report.limit) : 0;
 
   return (

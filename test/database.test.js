@@ -6,6 +6,7 @@ import mysql from 'mysql2/promise';
 import { createApp } from '../src/app.js';
 import { createPool } from '../src/db.js';
 import { tokenHash } from '../src/core.js';
+import { todayWib } from '../src/management.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -78,8 +79,8 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
     const owner = await login('owner');
     const rate = { vehicle_type:'motor', hourly_rate:2000 };
     await api(201, 'POST', '/admin/tarif', adminToken, rate);
-    const areaA = (await api(201, 'POST', '/admin/area', adminToken, { name:'A', capacity:1 })).id;
-    const areaB = (await api(201, 'POST', '/admin/area', adminToken, { name:'B', capacity:3 })).id;
+    const areaA = (await api(201, 'POST', '/admin/area', adminToken, { name:'A', capacity:1, vehicle_type:'motor' })).id;
+    const areaB = (await api(201, 'POST', '/admin/area', adminToken, { name:'B', capacity:3, vehicle_type:'motor' })).id;
     const enter = (plate, area_id, key = randomUUID(), status = 201) =>
       api(status, 'POST', '/parkir/masuk', entry, { plate, vehicle_type:'motor', area_id }, key);
     const park = (method, path, body, key, status = 200) =>
@@ -103,14 +104,14 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       const user = await createUser('hapus-user', 'owner');
       const userToken = await login(user.username);
       const tariff = await api(201, 'POST', '/admin/tarif', adminToken, { vehicle_type: 'hapus-tarif', hourly_rate: 3000 });
-      const area = await api(201, 'POST', '/admin/area', adminToken, { name: 'Hapus Area', capacity: 5 });
+      const area = await api(201, 'POST', '/admin/area', adminToken, { name: 'Hapus Area', capacity: 5, vehicle_type: 'motor' });
       const cases = [
         { list: '/admin/users', key: 'id', id: user.id, param: user.id, invalid: '0', action: 'USER_DELETE',
           detail: { username: user.username, role: user.role, active: 1 } },
         { list: '/admin/tarif', key: 'vehicle_type', id: tariff.vehicle_type, param: '%20HAPUS-TARIF%20', invalid: '%20',
           action: 'RATE_DELETE', detail: { hourly_rate: tariff.hourly_rate, active: 1 } },
         { list: '/admin/area', key: 'id', id: area.id, param: area.id, invalid: '0', action: 'AREA_DELETE',
-          detail: { name: area.name, capacity: area.capacity, occupied: 0, active: 1 } }
+          detail: { name: area.name, capacity: area.capacity, occupied: 0, active: 1, vehicle_type: 'motor' } }
       ];
       const path = item => `${item.list}/${item.param}`;
       const read = async item => (await api(200, 'GET', item.list, adminToken)).find(row => row[item.key] === item.id);
@@ -373,7 +374,9 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
 
     await t.test('DELETE menjaga transaksi aktif dan selesai, kendaraan, log, dan permintaan parkir', async () => {
       const tariff = await api(201, 'POST', '/admin/tarif', adminToken, { vehicle_type: 'riwayat', hourly_rate: 3000 });
-      const historyArea = await api(201, 'POST', '/admin/area', adminToken, { name: 'Area Riwayat', capacity: 1 });
+      const historyArea = await api(201, 'POST', '/admin/area', adminToken, {
+        name: 'Area Riwayat', capacity: 1, vehicle_type: tariff.vehicle_type
+      });
       const history = await api(201, 'POST', '/parkir/masuk', entry,
         { plate: 'B600AA', vehicle_type: tariff.vehicle_type, area_id: historyArea.id }, randomUUID());
       const historyPath = '/' + history.id;
@@ -384,8 +387,15 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       await inUse(ratePath);
       assert.deepEqual(await park('GET', '/tiket/' + history.ticket), history);
 
+      await api(200, 'PATCH', areaPath, adminToken, { name: historyArea.name, capacity: 1, active: false });
+      assert.equal((await api(409, 'POST', '/parkir/masuk', entry,
+        { plate: 'B603AA', vehicle_type: tariff.vehicle_type, area_id: historyArea.id }, randomUUID())).code, 'AREA_UNAVAILABLE');
       const quote = await park('POST', historyPath + '/estimasi-keluar', { plate: history.plate });
       const completed = await park('POST', historyPath + '/keluar', { quote_id: quote.quote_id, cash_received: quote.fee }, randomUUID());
+      assert.equal(completed.status, 'KELUAR');
+      assert.equal((await api(409, 'PATCH', areaPath, adminToken, {
+        name: historyArea.name, capacity: 1, active: false, vehicle_type: 'motor'
+      })).code, 'AREA_TYPE_IN_USE');
       const [historyVehicle] = await api(200, 'GET', vehicles + '?plate=' + history.plate, adminToken);
       await api(200, 'PATCH', vehicles + '/' + historyVehicle.id, adminToken, { vehicle_type: 'motor' });
       await api(200, 'PATCH', ratePath, adminToken, { hourly_rate: tariff.hourly_rate, active: false });
@@ -403,7 +413,7 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
 
       const logUser = await createUser('admin-dengan-log', 'admin');
       const logToken = await login(logUser.username);
-      await api(201, 'POST', '/admin/area', logToken, { name: 'Area dari Admin lain', capacity: 1 });
+      await api(201, 'POST', '/admin/area', logToken, { name: 'Area dari Admin lain', capacity: 1, vehicle_type: 'motor' });
       await api(200, 'PATCH', `/admin/users/${logUser.id}`, adminToken, { active: false });
       const requestUser = await createUser('petugas-dengan-permintaan', 'petugas_masuk');
       await db.execute("INSERT INTO parking_requests (user_id,operation,request_key,payload_hash) VALUES (?,'entry',?,?)",
@@ -435,12 +445,79 @@ test('API dengan database InnoDB', {skip: !process.env.PARKIR_TEST_DB_USER && 'P
       const [[sql]] = await db.query(`
         SELECT COUNT(*) AS count,CAST(COALESCE(SUM(fee),0) AS CHAR) AS total FROM parking_transactions
         WHERE status='KELUAR'`);
-      const first = await api(200,'GET','/laporan/pendapatan?mulai=2000-01-01&akhir=9999-12-30&page=1&limit=1',owner);
-      const second = await api(200,'GET','/laporan/pendapatan?mulai=2000-01-01&akhir=9999-12-30&page=2&limit=1',owner);
+      const last = todayWib();
+      const first = await api(200,'GET',`/laporan/pendapatan?mulai=2000-01-01&akhir=${last}&page=1&limit=1`,owner);
+      const second = await api(200,'GET',`/laporan/pendapatan?mulai=2000-01-01&akhir=${last}&page=2&limit=1`,owner);
       assert.equal(first.count,Number(sql.count));
       assert.equal(first.total_revenue,sql.total);
       assert.equal(second.total_revenue,sql.total);
       assert.notEqual(first.transactions[0].id,second.transactions[0].id);
+    });
+    await t.test('Jenis area berlaku untuk API langsung, termasuk entri yang bersamaan', async () => {
+      await api(200, 'PATCH', '/admin/tarif/mobil', adminToken, { hourly_rate: 5000, active: true });
+      await api(400, 'POST', '/admin/area', adminToken, { name: 'Area Tanpa Jenis', capacity: 1 });
+      await api(409, 'POST', '/admin/area', adminToken, { name: 'Area Salah', capacity: 1, vehicle_type: 'tidak-ada' });
+      const motor = await api(201, 'POST', '/admin/area', adminToken, { name: 'Area A', capacity: 1, vehicle_type: 'motor' });
+      const mobil = await api(201, 'POST', '/admin/area', adminToken, { name: 'Area B', capacity: 1, vehicle_type: 'mobil' });
+      const areas = await api(200, 'GET', '/area', entry);
+      assert.equal(areas.find(area => area.id === motor.id).vehicle_type, 'motor');
+      assert.equal(areas.find(area => area.id === mobil.id).vehicle_type, 'mobil');
+      const attempt = (plate, type, area, requestKey = randomUUID()) =>
+        api(null, 'POST', '/parkir/masuk', entry, { plate, vehicle_type: type, area_id: area.id }, requestKey);
+      const [wrongMotor, wrongMobil] = await Promise.all([
+        attempt('B904MA', 'motor', mobil), attempt('B905MA', 'mobil', motor)
+      ]);
+      assert.equal(wrongMotor.error.code, 'AREA_TYPE_MISMATCH');
+      assert.equal(wrongMobil.error.code, 'AREA_TYPE_MISMATCH');
+      const [[untouched]] = await db.query("SELECT COUNT(*) AS count FROM vehicles WHERE plate IN ('B904MA','B905MA')");
+      assert.equal(Number(untouched.count), 0);
+      const requestKey = randomUUID();
+      const [firstMotor, replay, car] = await Promise.all([
+        attempt('B904MA', 'motor', motor, requestKey), attempt('B904MA', 'motor', motor, requestKey),
+        attempt('B905MA', 'mobil', mobil)
+      ]);
+      assert.deepEqual(firstMotor, replay);
+      assert.equal(firstMotor.status, 201);
+      assert.equal(car.status, 201);
+      assert.notEqual(firstMotor.data.ticket_code, car.data.ticket_code);
+      assert.equal((await attempt('B906MA', 'motor', motor)).error.code, 'AREA_FULL');
+      for (const ticket of [firstMotor.data, car.data]) {
+        const quote = await park('POST', `/${ticket.id}/estimasi-keluar`, { plate: ticket.plate });
+        const receipt = await park('POST', `/${ticket.id}/keluar`, { quote_id: quote.quote_id, cash_received: quote.fee }, randomUUID());
+        assert.equal(receipt.status, 'KELUAR');
+      }
+      assert.deepEqual((await api(200, 'GET', '/area', entry)).filter(area => [motor.id, mobil.id].includes(area.id))
+        .map(area => area.occupied), [0, 0]);
+    });
+
+    await t.test('Filter log WIB menjaga pagination 100 baris dan menolak tanggal masa depan', async () => {
+      const start = '2026-11-22 17:00:00.000';
+      const last = '2026-11-23 16:59:59.999';
+      await db.query('INSERT INTO activity_logs (user_id,action,entity_id,detail,created_at) VALUES ?', [
+        Array.from({ length: 105 }, (_, index) => [adminUser.id, 'FILTER_TEST', String(index), '{}', index === 0 ? start : last])
+          .concat([[adminUser.id, 'OUTSIDE', 'before', '{}', '2026-11-22 16:59:59.999'],
+            [adminUser.id, 'OUTSIDE', 'after', '{}', '2026-11-23 17:00:00.000']])
+      ]);
+      const url = '/admin/log?mulai=2026-11-23&akhir=2026-11-23';
+      const first = await api(null, 'GET', url, adminToken);
+      assert.equal(first.status, 200);
+      assert.equal(typeof first.next_before, 'string');
+      assert.equal(first.data.length, 100);
+      assert.equal(first.next_before, first.data.at(-1).id);
+      const next = await api(null, 'GET', url + '&before=' + first.next_before, adminToken);
+      assert.equal(next.data.length, 5);
+      assert.equal(next.next_before, null);
+      const all = [...first.data, ...next.data];
+      assert.equal(new Set(all.map(row => row.id)).size, 105);
+      assert.ok(all.every(row => row.action === 'FILTER_TEST'));
+      assert.equal(all.at(-1).created_at, '2026-11-22T17:00:00.000Z');
+      const unfiltered = await api(200, 'GET', '/admin/log', adminToken);
+      assert.equal(unfiltered[0].action, 'OUTSIDE');
+      assert.equal((await api(400, 'GET', '/admin/log?mulai=2026-11-23', adminToken)).code, 'VALIDATION_ERROR');
+      for (const [path, token] of [['/admin/log', adminToken], ['/laporan/pendapatan', owner]]) {
+        const future = '2099-12-11';
+        assert.equal((await api(400, 'GET', `${path}?mulai=${todayWib()}&akhir=${future}`, token)).code, 'VALIDATION_ERROR');
+      }
     });
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));

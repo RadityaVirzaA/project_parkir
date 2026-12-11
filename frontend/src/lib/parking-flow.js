@@ -8,6 +8,7 @@ function invalidTicketResponse() {
 }
 
 function writeOptions(operation) {
+  // Kirim kunci operasi yang sama saat memeriksa ulang penyimpanan. #transaksi-ganda
   return { method: 'POST', body: operation.body, idempotencyKey: operation.key, signal: AbortSignal.timeout(15000) };
 }
 
@@ -30,6 +31,7 @@ export async function findActiveTicket(api, filter, signal) {
   if (!value) throw new ApiError('Isian pencarian tiket tidak valid.', { status: 400, code: 'VALIDATION_ERROR' });
   const query = new URLSearchParams({ [key]: value });
   const result = confirmedTicket(await api(`/parkir/cari?${query}`, { signal }), 'MASUK');
+  // Cocokkan hasil aktif dengan kode atau plat yang diminta. #pencarian-tiket #plat
   if ((key === 'code' ? result.ticket_code : result.plate) !== value) throw invalidTicketResponse();
   return result;
 }
@@ -67,13 +69,16 @@ export async function storePayment(api, operation) {
 }
 
 export async function recoverPayment(api, operation) {
+  // Periksa UUID dan ID transaksi sebelum mengambil struk atau mencoba bayar lagi. #pemulihan
   const current = await findTicket(api, operation.ticket);
   if (current.id !== operation.id) throw invalidTicketResponse();
+  // Ambil struk langsung jika pembayaran sudah tercatat. #status-transaksi
   if (current.status === 'KELUAR') return { receipt: await fetchReceipt(api, current) };
   try {
     return { receipt: await storePayment(api, operation) };
   } catch (error) {
     if (error.code === 'ALREADY_EXITED') return { receipt: await fetchReceipt(api, current) };
+    // Minta peninjauan ulang jika estimasi, tunai, atau kunci perlu diperiksa. #estimasi #pemulihan
     if (['QUOTE_CHANGED', 'INSUFFICIENT_CASH', 'IDEMPOTENCY_CONFLICT'].includes(error.code)) {
       return { review: current };
     }

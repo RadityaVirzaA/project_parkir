@@ -110,9 +110,9 @@ export async function startFixture({
     index + 1, { id: index + 1, username, role, active: true, password: testPassword },
   ]));
   const areas = new Map([
-    [1, { id: 1, name: areaNames[0], ticket_prefix: 'A', capacity: 28, occupied: 1, active: true }],
-    [2, { id: 2, name: areaNames[1], ticket_prefix: 'B', capacity: 12, occupied: 0, active: true }],
-    [3, { id: 3, name: areaNames[2], ticket_prefix: 'C', capacity: 1, occupied: 1, active: true }],
+    [1, { id: 1, name: areaNames[0], ticket_prefix: 'A', vehicle_type: 'motor', capacity: 28, occupied: 1, active: true }],
+    [2, { id: 2, name: areaNames[1], ticket_prefix: 'B', vehicle_type: 'mobil', capacity: 12, occupied: 0, active: true }],
+    [3, { id: 3, name: areaNames[2], ticket_prefix: 'C', vehicle_type: 'motor', capacity: 1, occupied: 1, active: true }],
   ]);
   const rates = new Map([
     ['motor', { vehicle_type: 'motor', hourly_rate: 2000, active: true }],
@@ -228,7 +228,8 @@ export async function startFixture({
   route('GET', '/auth/me', all, ({ user }) => okay(sessionUser(user)));
   route('POST', '/auth/logout', all, ({ token }) => { sessions.delete(token); return empty; });
   route('GET', '/area', ['petugas_masuk', 'admin'], () => okay(values(areas).filter(row => row.active)
-    .map(({ id, name, capacity, occupied, ticket_prefix }) => ({ id, name, capacity, occupied, ticket_prefix, available: String(capacity - occupied) }))));
+    .map(({ id, name, capacity, occupied, ticket_prefix, vehicle_type }) =>
+      ({ id, name, capacity, occupied, ticket_prefix, vehicle_type, available: String(capacity - occupied) }))));
   route('GET', '/parkir/jenis', entrance, () => okay(values(rates).filter(row => row.active)
     .map(({ vehicle_type }) => ({ vehicle_type })).sort((a, b) => a.vehicle_type.localeCompare(b.vehicle_type))));
   route('POST', '/parkir/masuk', entrance, context => {
@@ -245,6 +246,7 @@ export async function startFixture({
       if (vehicle && vehicle.vehicle_type !== type) error(409, 'VEHICLE_TYPE_MISMATCH', 'Jenis kendaraan berbeda dari data yang tercatat');
       const area = areas.get(areaId);
       if (!area?.active) error(409, 'AREA_UNAVAILABLE', 'Area parkir tidak tersedia');
+      if (area.vehicle_type !== type) error(409, 'AREA_TYPE_MISMATCH', 'Area parkir tidak sesuai dengan jenis kendaraan');
       if (area.capacity > 99) error(409, 'AREA_CAPACITY_UNSUPPORTED', 'Kapasitas area melebihi batas 99 untuk kode tiket');
       if (area.occupied >= area.capacity) error(409, 'AREA_FULL', 'Area parkir penuh');
       const code = nextCode(area);
@@ -368,11 +370,13 @@ export async function startFixture({
   route('POST', '/admin/area', admin, ({ body, user }) => {
     const name = textValue(body.name, 'name');
     const capacity = areaCapacity(body.capacity);
+    const type = vehicleType(body.vehicle_type);
+    availableRate(type);
     if (values(areas).some(row => row.name === name)) duplicate();
     const id = next.area++;
-    const row = { id, name, ticket_prefix: nextPrefix(name, id), capacity, occupied: 0, active: true };
+    const row = { id, name, ticket_prefix: nextPrefix(name, id), vehicle_type: type, capacity, occupied: 0, active: true };
     areas.set(row.id, row);
-    audit(user, 'AREA_CREATE', row.id, { name, capacity });
+    audit(user, 'AREA_CREATE', row.id, { name, capacity, vehicle_type: type });
     return created(row);
   });
   route('PATCH', '/admin/area/:id', admin, ({ body, user, params }) => {
@@ -381,14 +385,21 @@ export async function startFixture({
     const capacity = areaCapacity(body.capacity);
     requireValue(typeof body.active === 'boolean', 'active harus boolean');
     const row = find(areas, id, 'Area');
+    const type = body.vehicle_type === undefined ? row.vehicle_type : vehicleType(body.vehicle_type);
+    if (type !== row.vehicle_type) {
+      availableRate(type);
+      if (values(tickets).some(ticket => ticket.area_id === id)) {
+        error(409, 'AREA_TYPE_IN_USE', 'Jenis kendaraan area dengan riwayat parkir tidak dapat diubah');
+      }
+    }
     if (capacity < row.occupied) error(409, 'CAPACITY_TOO_SMALL', 'Kapasitas kurang dari keterisian');
     if (capacity < row.capacity && values(tickets).some(ticket => ticket.area_id === id && ticket.status === 'MASUK' &&
       ticket.ticket_code && Number(ticket.ticket_code.slice(-2)) > capacity)) {
       error(409, 'TICKET_NUMBER_IN_USE', 'Kapasitas lebih kecil dari nomor tiket aktif');
     }
     if (values(areas).some(value => value.id !== id && value.name === name)) duplicate();
-    Object.assign(row, { name, capacity, active: body.active });
-    audit(user, 'AREA_UPDATE', id, { name, capacity, active: body.active });
+    Object.assign(row, { name, capacity, active: body.active, vehicle_type: type });
+    audit(user, 'AREA_UPDATE', id, { name, capacity, active: body.active, vehicle_type: type });
     return okay({ id });
   });
   route('DELETE', '/admin/area/:id', admin, ({ user, params }) => {
@@ -396,8 +407,8 @@ export async function startFixture({
     const row = find(areas, id, 'Area');
     if (row.occupied || values(tickets).some(ticket => ticket.area_id === id)) inUse();
     areas.delete(id);
-    const { name, capacity, occupied, active } = rowActive(row);
-    audit(user, 'AREA_DELETE', id, { name, capacity, occupied, active });
+    const { name, capacity, occupied, active, vehicle_type } = rowActive(row);
+    audit(user, 'AREA_DELETE', id, { name, capacity, occupied, active, vehicle_type });
     return empty;
   });
 
@@ -469,9 +480,13 @@ export async function startFixture({
     return empty;
   });
   route('GET', '/admin/log', admin, ({ query }) => {
-    const before = query.get('before') ?? '18446744073709551615';
-    requireValue(/^\d{1,20}$/.test(before), 'before tidak valid');
-    const data = logs.filter(row => BigInt(row.id) < BigInt(before)).slice(0, 100);
+    const before = query.get('before');
+    requireValue(before === null || (/^\d{1,20}$/.test(before) && BigInt(before) <= 18446744073709551615n), 'before tidak valid');
+    const mulai = query.get('mulai');
+    const akhir = query.get('akhir');
+    const range = mulai === null && akhir === null ? null : reportRange(mulai, akhir, clock());
+    const data = logs.filter(row => (before === null || BigInt(row.id) < BigInt(before)) &&
+      (!range || (+new Date(row.created_at) >= +range[0] && +new Date(row.created_at) < +range[1]))).slice(0, 100);
     return { status: 200, payload: { data, next_before: data.length === 100 ? data.at(-1).id : null } };
   });
   route('GET', '/admin/riwayat', admin, ({ query }) => {
@@ -486,7 +501,7 @@ export async function startFixture({
   route('GET', '/laporan/pendapatan', ['owner'], ({ query }) => {
     const mulai = query.get('mulai');
     const akhir = query.get('akhir');
-    const [start, end] = reportRange(mulai, akhir);
+    const [start, end] = reportRange(mulai, akhir, clock());
     const rows = values(tickets).filter(row => row.status === 'KELUAR' &&
       +new Date(row.exit_at) >= +start && +new Date(row.exit_at) < +end)
       .sort((a, b) => b.exit_at.localeCompare(a.exit_at) || b.id - a.id);

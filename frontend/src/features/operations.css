@@ -234,6 +234,7 @@
   border-inline-start: 4px solid var(--charcoal);
   background: var(--surface-recessed);
 }
+.exit-search > .text-meta { color: var(--charcoal); }
 .exit-search-modes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .exit-search-modes .control-button { font-size: 0.875rem; }
 
@@ -357,6 +358,7 @@
   .operator-result .ticket-paper-code dd { font-size: clamp(2.2rem, 6vw, 3.5rem); }
 }
 
+/* Susun panel petugas dalam satu kolom saat layar sempit. #responsivitas */
 @media (max-width: 54rem) {
   .operator-columns { grid-template-columns: minmax(0, 1fr); }
 }

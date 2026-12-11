@@ -34,6 +34,7 @@ $backendCommandPrefix = $executablePattern + '--env-file=' + (Get-PathPattern $e
 $managedBackendPattern = $backendCommandPrefix + (Get-PathPattern $backend)
 $backendPaths = @($backend, (Join-Path $local 'start-backend.mjs'), (Join-Path $root 'src\server.js'))
 $backendEntryPattern = ($backendPaths | ForEach-Object { Get-PathPattern $_ }) -join '|'
+# #launcher Tentukan alamat layanan MySQL, backend, dan frontend yang dijalankan lokal.
 $services = @(
     @{
         Name = 'MySQL'; Port = 43306; Exe = (Join-Path $mysqlBin 'mysqld.exe'); Directory = $root
@@ -254,6 +255,7 @@ try {
             Assert-PortOwner $service (Find-ServiceProcess $service $listeners) $listeners
         }
 
+        # Tunggu MySQL, lalu backend dan frontend. Pemeriksaan kesehatan memastikan layanan siap.
         Start-ServiceProcess $services[0] { Invoke-MySqlAdmin 'ping' }
         Start-ServiceProcess $services[1] { Test-Health $backendHealth }
         Start-ServiceProcess $services[2] {

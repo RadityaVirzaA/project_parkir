@@ -34,7 +34,7 @@
   align-items: flex-start;
   gap: 1rem 1.5rem;
 }
-.admin-search, .admin-history-filter {
+.admin-search, .admin-history-filter, .admin-log-filter {
   padding: clamp(0.875rem, 2vw, 1.25rem);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -44,14 +44,15 @@
 .admin-search-actions { padding-block-start: 2rem; }
 .admin-search-actions .control-button { min-height: 3rem; }
 .admin-list-actions { justify-items: start; }
-.admin-history-filter {
+.admin-history-filter, .admin-log-filter {
   display: grid;
-  grid-template-columns: minmax(0, 10rem) minmax(0, 18rem) minmax(0, 12rem) auto;
   justify-content: start;
   align-items: start;
   gap: 1rem;
 }
-.admin-history-filter > .control-button { margin-block-start: 2rem; justify-self: start; }
+.admin-history-filter { grid-template-columns: minmax(0, 10rem) minmax(0, 18rem) minmax(0, 12rem) auto; }
+.admin-log-filter { grid-template-columns: repeat(2, minmax(0, 12rem)) auto; }
+.admin-history-filter > .control-button, .admin-log-filter > .control-button { margin-block-start: 2rem; justify-self: start; }
 .admin-history-results { display: grid; gap: 1rem; }
 
 .admin-register {
@@ -207,11 +208,14 @@
   .admin-search .field { flex: 1 1 100%; }
   .admin-search-actions { padding-block-start: 0; }
   .admin-history-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-log-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+  .admin-log-filter > .control-button { margin-block-start: 0; }
   .admin-dialog-heading, .admin-dialog-form { padding-inline: 1rem; }
 }
 
 @media (max-width: 400px) {
   .admin-history-filter { grid-template-columns: minmax(0, 1fr); }
+  .admin-log-filter { grid-template-columns: minmax(0, 1fr); }
   .admin-history-filter > .control-button { margin-block-start: 0; }
 }
 

@@ -47,6 +47,7 @@ test('tarif dan area memakai bilangan bulat serta field PATCH wajib', () => {
   assert.equal(staleOccupancy.body.capacity, 2);
   assert.deepEqual(validateAdminChange('areas', { ...areaValues, capacity: '3' }, area).body,
     { name: 'Area Uji', capacity: 3, active: false });
+  assert.ok(validateAdminChange('areas', { ...areaValues, capacity: '3' }).errors.vehicle_type);
 });
 
 test('koreksi plat mempertahankan tarif lama jika jenis kendaraan tidak berubah', () => {
@@ -56,6 +57,8 @@ test('koreksi plat mempertahankan tarif lama jika jenis kendaraan tidak berubah'
   assert.ok(validateAdminChange('vehicles', { ...values, plate: 'Bß999Z' }, row).errors.plate);
   assert.equal(adminListPath('vehicles', { page: 2, plate: 'B3456CX' }), '/admin/kendaraan?page=2&limit=25&plate=B3456CX');
   assert.equal(nextLogPath('18446744073709551614'), '/admin/log?before=18446744073709551614');
+  assert.equal(nextLogPath('18446744073709551614', { mulai: '2026-12-09', akhir: '2026-12-10' }),
+    '/admin/log?mulai=2026-12-09&akhir=2026-12-10&before=18446744073709551614');
   assert.equal(adminRecordPath('rates', { vehicle_type: 'motor/listrik' }), '/admin/tarif/motor%2Flistrik');
   assert.equal(adminRecordPath('rates', { vehicle_type: '..' }), '/admin/tarif/..%20');
 });
@@ -65,7 +68,8 @@ test('CRUD akun, tarif dan area memakai kontrak backend pada API simulasi', asyn
   const scenarios = [
     { section: 'users', create: { username: 'akun_uji', role: 'owner', password: 'kata-uji-saja' }, patch: { role: 'petugas_keluar', active: false } },
     { section: 'rates', create: { vehicle_type: '..', hourly_rate: '2750' }, patch: { hourly_rate: '3000', active: false } },
-    { section: 'areas', create: { name: 'Area Uji Sementara', capacity: '10' }, patch: { name: 'Area Uji Lokal', capacity: '11', active: false } }
+    { section: 'areas', create: { name: 'Area Uji Sementara', capacity: '10', vehicle_type: 'motor' },
+      patch: { name: 'Area Uji Lokal', capacity: '11', active: false, vehicle_type: 'mobil' } }
   ];
 
   for (const { section, create, patch } of scenarios) {
@@ -135,7 +139,7 @@ test('cursor ID log merujuk ke halaman berikutnya tanpa konversi angka', async t
 test('mutasi dengan respons putus atau rusak harus diperiksa melalui daftar', async t => {
   const { api, fixture } = await adminFixture(t);
   fixture.failNext({ method: 'POST', path: '/api/admin/area', when: 'after', disconnect: true });
-  await assert.rejects(api('/admin/area', { method: 'POST', body: { name: 'Area Periksa', capacity: 3 } }), adminWriteUncertain);
+  await assert.rejects(api('/admin/area', { method: 'POST', body: { name: 'Area Periksa', capacity: 3, vehicle_type: 'motor' } }), adminWriteUncertain);
   assert.ok((await api('/admin/area')).data.some(row => row.name === 'Area Periksa'));
   const attempts = fixture.requests.filter(call => call.method === 'POST' && call.path === '/api/admin/area');
   assert.equal(attempts.length, 1);

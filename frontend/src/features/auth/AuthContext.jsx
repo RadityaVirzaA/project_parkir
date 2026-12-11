@@ -13,10 +13,12 @@ function getSessionStorage() {
 }
 
 export function AuthProvider({ children }) {
+  // Buat satu pengelola sesi dan ikuti perubahan statusnya dari React. #sesi #state
   const [controller] = useState(() => createSessionController({ storage: getSessionStorage() }));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 
   useEffect(() => {
+    // Periksa sesi tersimpan saat provider dipasang. #sesi #efek
     void controller.retrySession();
   }, [controller]);
 
@@ -26,6 +28,7 @@ export function AuthProvider({ children }) {
 
     function schedule() {
       window.clearTimeout(timeout);
+      // Hitung sisa masa berlaku dari waktu perangkat saat ini. #kedaluwarsa
       const remaining = state.expiresAt - Date.now();
       if (remaining <= 0) controller.expire();
       else timeout = window.setTimeout(schedule, Math.min(remaining, maxTimeout));
@@ -34,6 +37,7 @@ export function AuthProvider({ children }) {
     schedule();
     document.addEventListener('visibilitychange', schedule);
     window.addEventListener('pageshow', schedule);
+    // Lepas timer dan pendengar saat efek diganti atau provider ditutup.
     return () => {
       window.clearTimeout(timeout);
       document.removeEventListener('visibilitychange', schedule);

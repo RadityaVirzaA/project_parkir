@@ -31,7 +31,9 @@ function SessionScreen() {
 
 function StartingRoute({ login = false }) {
   const { status, user } = useAuth();
+  // Tunggu hasil pemeriksaan sesi sebelum memilih halaman awal. #sesi
   if (status === 'checking' || status === 'unavailable') return <SessionScreen />;
+  // Arahkan akun yang sudah masuk ke halaman kerja sesuai perannya. #pengalihan #peran
   if (status === 'authenticated') return <Navigate to={roleHomePath(user.role)} replace />;
   return login ? <LoginPage /> : <Navigate to="/masuk" replace />;
 }
@@ -39,7 +41,9 @@ function StartingRoute({ login = false }) {
 function RequireRole({ role }) {
   const { status, user } = useAuth();
   if (status === 'checking' || status === 'unavailable') return <SessionScreen />;
+  // Arahkan pengunjung tanpa sesi ke halaman login. #pengalihan #hak-akses
   if (status !== 'authenticated') return <Navigate to="/masuk" replace />;
+  // Tampilkan halaman anak hanya untuk peran yang diizinkan oleh rute. #hak-akses
   if (user.role === role) return <Outlet />;
   return (
     <WorkLayout>
@@ -68,6 +72,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#konten">Lewati navigasi</a>
+      {/* Cocokkan URL dengan halaman dan pasang guard pada kelompok rute kerja. #navigasi */}
       <Routes>
         <Route path="/" element={<StartingRoute />} />
         <Route path="/masuk" element={<StartingRoute login />} />

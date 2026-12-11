@@ -28,9 +28,10 @@ export function adminRecordPath(section, row) {
   return `${path}/${encodeURIComponent(segment)}`;
 }
 
-export function nextLogPath(cursor) {
-  if (cursor === null || cursor === undefined) return '/admin/log';
-  return `/admin/log?${new URLSearchParams({ before: String(cursor) })}`;
+export function nextLogPath(cursor, range = {}) {
+  const query = new URLSearchParams(range);
+  if (cursor !== null && cursor !== undefined) query.set('before', String(cursor));
+  return query.size ? `/admin/log?${query}` : '/admin/log';
 }
 
 export function adminHistoryFilter(mode, input) {
@@ -76,7 +77,7 @@ export function initialValues(section, row) {
     return { vehicle_type: row?.vehicle_type ?? '', hourly_rate: String(row?.hourly_rate ?? ''), active: isActive(row?.active) };
   }
   if (section === 'areas') {
-    return { name: row?.name ?? '', capacity: String(row?.capacity ?? ''), active: isActive(row?.active) };
+    return { name: row?.name ?? '', capacity: String(row?.capacity ?? ''), active: isActive(row?.active), vehicle_type: row?.vehicle_type ?? '' };
   }
   return { plate: row?.plate ?? '', vehicle_type: row?.vehicle_type ?? '' };
 }
@@ -107,10 +108,15 @@ function rateBody(values, row, errors) {
 
 function areaBody(values, row, errors) {
   const name = textInput(values.name, 100);
+  // Baca kapasitas sebagai bilangan bulat dan periksa rentang 1 sampai 99. #validasi
   const capacity = positiveNumber(values.capacity);
   if (!name) errors.name = 'Masukkan nama area 1–100 karakter.';
   if (capacity === null || capacity > 99) errors.capacity = 'Masukkan kapasitas antara 1 dan 99.';
-  return row ? { name, capacity, active: values.active } : { name, capacity };
+  const type = textInput(values.vehicle_type ?? '', 40)?.toLowerCase();
+  if (!row && !type) errors.vehicle_type = 'Pilih jenis kendaraan dengan tarif aktif.';
+  const body = row ? { name, capacity, active: values.active } : { name, capacity };
+  if (type && type !== row?.vehicle_type) body.vehicle_type = type;
+  return body;
 }
 
 function vehicleBody(values, row, errors) {
@@ -126,11 +132,13 @@ function vehicleBody(values, row, errors) {
   return body;
 }
 
+// Pilih pembentuk payload sesuai jenis data yang dikelola. #payload #crud
 const buildBody = { users: userBody, rates: rateBody, areas: areaBody, vehicles: vehicleBody };
 
 export function validateAdminChange(section, values, row) {
   const errors = {};
   const body = buildBody[section](values, row, errors);
+  // Bandingkan isi form dengan baris lama untuk menemukan perubahan kosong. #validasi
   const unchanged = row && (section === 'rates' || section === 'areas')
     ? Object.entries(body).every(([key, value]) => key === 'active' ? value === isActive(row.active) : value === row[key])
     : Object.keys(body).length === 0;
@@ -143,6 +151,7 @@ export function requireAdminResult(section, method, result, row) {
   const identifier = record?.[key];
   const identified = key === 'id' ? Number.isSafeInteger(identifier) && identifier > 0 :
     typeof identifier === 'string' && identifier.length > 0;
+  // Harapkan hasil kosong untuk DELETE dan identitas data untuk simpan. #respons #crud
   const valid = method === 'DELETE' ? result === null : identified && (!row || row[key] === identifier);
   if (!valid) throw new ApiError('Hasil perubahan belum dapat diverifikasi.', { code: 'INVALID_RESPONSE' });
   return record;
@@ -161,6 +170,7 @@ export function adminError(section, error) {
   }
   if (error.code === 'CAPACITY_TOO_SMALL') return 'Kapasitas lebih kecil dari jumlah kendaraan yang terisi. Muat ulang data untuk melihat keterisian terbaru.';
   if (error.code === 'TICKET_NUMBER_IN_USE') return 'Kapasitas belum bisa diturunkan. Nomor tiket di atas kapasitas baru masih dipakai kendaraan yang sedang parkir.';
+  if (error.code === 'AREA_TYPE_IN_USE') return 'Jenis kendaraan area tidak dapat diubah karena sudah memiliki riwayat parkir.';
   if (error.code === 'ALREADY_PARKED') return 'Kendaraan sedang parkir. Koreksi bisa dilakukan setelah kendaraan keluar.';
   if (error.code === 'RATE_UNAVAILABLE') return 'Jenis kendaraan ini belum memiliki tarif aktif.';
   if (error.code === 'DUPLICATE') return 'Data sudah ada. Periksa nama, jenis, atau nomor plat.';

@@ -23,6 +23,7 @@ export async function request(path, {
   baseUrl = defaultBaseUrl,
   fetcher = globalThis.fetch
 } = {}) {
+  // Atur header JSON, token, dan kunci permintaan sesuai opsi pemanggil. #api #json
   const headers = new Headers({ Accept: 'application/json' });
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -32,6 +33,7 @@ export async function request(path, {
   const init = {
     method,
     headers,
+    // Ubah body menjadi teks JSON jika ada data yang dikirim. #json #payload
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
     credentials: 'omit',
@@ -41,13 +43,16 @@ export async function request(path, {
 
   let response;
   try {
+    // Tunggu hasil permintaan HTTP dan tangani kegagalan koneksi. #api #error
     response = await fetcher(url, init);
   } catch (cause) {
     if (signal?.aborted) throw cause;
     throw new ApiError('Koneksi ke layanan parkir gagal.', { cause });
   }
+  // Kembalikan null untuk respons yang tidak memiliki isi. #respons
   if (response.status === 204) return null;
 
+  // Baca JSON dari server dan bentuk galat dari status serta pesannya. #json #respons #error
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(payload?.error?.message ?? 'Permintaan ke layanan parkir gagal.', {
@@ -55,6 +60,7 @@ export async function request(path, {
       code: payload?.error?.code ?? 'HTTP_ERROR'
     });
   }
+  // Pastikan respons sukses memuat properti data sebelum dikembalikan. #respons #validasi
   if (!payload || typeof payload !== 'object' || !Object.hasOwn(payload, 'data')) {
     throw new ApiError('Format respons layanan parkir tidak dapat dibaca.', {
       status: response.status,

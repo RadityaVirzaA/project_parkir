@@ -4,11 +4,13 @@ export const maxTicketNumber = 99;
 
 export function shortTicketCode(value) {
   const code = textValue(value, 'code', 11);
+  // #kode-tiket Kode pendek memiliki prefiks huruf dan nomor 01–99.
   requireValue(/^[A-Za-z]{1,8}-(?:0[1-9]|[1-9][0-9])$/.test(code), 'Kode tiket harus berisi prefiks dan dua digit 01–99');
   return code.toUpperCase();
 }
 
 function fallbackPrefix(id) {
+  // Ubah ID area menjadi rangkaian huruf untuk membentuk prefiks cadangan.
   let number = Number(id);
   let letters = '';
   while (number > 0) {
@@ -20,6 +22,7 @@ function fallbackPrefix(id) {
 }
 
 export async function assignAreaPrefix(connection, id, name) {
+  // Coba pakai huruf dari nama area. Jika sudah dipakai, pilih prefiks cadangan berdasarkan ID.
   const preferred = /^(?:AREA\s+)?([A-Z])$/i.exec(name)?.[1].toUpperCase();
   if (preferred) {
     try {
@@ -35,11 +38,13 @@ export async function assignAreaPrefix(connection, id, name) {
 }
 
 export async function allocateTicketCode(connection, area) {
+  // #alokasi-kode Periksa batas kode dua digit dan kapasitas sebelum mencari nomor kosong.
   if (area.capacity > maxTicketNumber) {
     throw new AppError(409, 'AREA_CAPACITY_UNSUPPORTED', 'Kapasitas area melebihi batas 99 untuk kode tiket');
   }
   if (area.occupied >= area.capacity) throw new AppError(409, 'AREA_FULL', 'Area parkir penuh');
   const prefix = area.ticket_prefix ?? await assignAreaPrefix(connection, area.id, area.name);
+  // Kumpulkan kode kunjungan aktif di area itu. Pilih angka kosong pertama dari 01 sampai kapasitas.
   const [rows] = await connection.execute(
     "SELECT ticket_code FROM parking_transactions WHERE area_id=? AND status='MASUK' AND ticket_code IS NOT NULL", [area.id]
   );
@@ -52,6 +57,7 @@ export async function allocateTicketCode(connection, area) {
 }
 
 export function parkingHistory(pool, { columns, conditions, params, page, limit, offset }) {
+  // #riwayat Pakai filter yang sama untuk menghitung jumlah hasil dan mengambil satu halaman.
   const selection = ' FROM parking_transactions' + (conditions.length ? ' WHERE ' + conditions.join(' AND ') : '');
   return transaction(pool, async connection => {
     const [[summary]] = await connection.execute('SELECT COUNT(*) AS count' + selection, params);

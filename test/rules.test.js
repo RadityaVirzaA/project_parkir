@@ -20,8 +20,18 @@ test('tarif minimum satu jam, membulatkan sisa, dan berjalan lintas hari', () =>
 });
 
 test('laporan memakai awal hari WIB dan batas akhir eksklusif', () => {
-  assert.deepEqual(reportRange('2026-11-23', '2026-11-23').map(date => date.toISOString()),
+  const now = new Date('2026-12-10T16:59:59.999Z');
+  assert.deepEqual(reportRange('2026-11-23', '2026-11-23', now).map(date => date.toISOString()),
     ['2026-11-22T17:00:00.000Z', '2026-11-23T17:00:00.000Z']);
   assert.throws(() => reportRange('2026-02-30', '2026-03-01'));
   assert.throws(() => reportRange('2026-03-02', '2026-03-01'));
+});
+
+test('tanggal masa depan diblokir sampai pergantian hari WIB', () => {
+  const beforeMidnight = new Date('2026-12-10T16:59:59.999Z');
+  const midnight = new Date('2026-12-10T17:00:00.000Z');
+  assert.throws(() => reportRange('2026-12-10', '2026-12-11', beforeMidnight), { code: 'VALIDATION_ERROR' });
+  assert.throws(() => reportRange('2026-12-11', '2026-12-11', beforeMidnight), { code: 'VALIDATION_ERROR' });
+  assert.deepEqual(reportRange('2026-12-11', '2026-12-11', midnight).map(date => date.toISOString()),
+    ['2026-12-10T17:00:00.000Z', '2026-12-11T17:00:00.000Z']);
 });

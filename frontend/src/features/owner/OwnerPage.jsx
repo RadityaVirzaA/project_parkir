@@ -1,13 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Download } from 'lucide-react';
 import { Button, Field, LoadingIndicator, Notice } from '../../components/ui.jsx';
 import { RoleArt } from '../../components/role-visuals.jsx';
 import { formatDate, formatDateTime, formatRupiah, formatVehicleType } from '../../lib/format.js';
 import { ticketReference } from '../../lib/parking.js';
+import { firstReportDate, todayWib, useTodayWib, validateReportRange } from '../../lib/wib-dates.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import {
-  averageRevenue, firstReportDate, lastReportDate, loadRevenueBreakdown, loadReport, sameReportSummary,
-  todayWib, validateReportRange
+  averageRevenue, loadRevenueBreakdown, loadReport, loadReportTransactions, sameReportSummary
 } from './report.js';
 import '../operations.css';
 import './owner.css';
@@ -18,6 +18,7 @@ const formatReportDate = date => formatDate(`${date}T00:00:00+07:00`);
 function RevenueDistribution({ set }) {
   if (!set) return <Notice className="inline-status"><LoadingIndicator /> Memeriksa data pendapatan harian…</Notice>;
   if (set.failed) return <Notice tone="warning">Distribusi harian belum dapat diverifikasi untuk periode ini.</Notice>;
+  // Gunakan pendapatan harian tertinggi sebagai skala batang. #distribusi #pendapatan
   const peak = set.days.reduce((max, day) => day.total > max ? day.total : max, 0n);
   return (
     <section className="revenue-distribution" aria-labelledby="distribution-title">
@@ -47,6 +48,7 @@ function RevenueDistribution({ set }) {
 }
 
 function AreaRevenue({ areas, total }) {
+  // Hitung nama area yang sama agar labelnya bisa dibedakan dengan ID.
   const names = areas.reduce((count, area) => count.set(area.name, (count.get(area.name) ?? 0) + 1), new Map());
   return (
     <section className="revenue-areas" aria-labelledby="revenue-area-title">
@@ -72,6 +74,7 @@ function AreaRevenue({ areas, total }) {
 
 function RevenueReport({ report, breakdown, onPage, tableTitle, tableHeading }) {
   const pageCount = Math.max(1, Math.ceil(report.count / report.limit));
+  // Hitung rata-rata dari total dan jumlah transaksi seluruh periode. #ringkasan #pendapatan
   const average = averageRevenue(report.total_revenue, report.count);
   return (
     <>
@@ -110,6 +113,7 @@ function RevenueReport({ report, breakdown, onPage, tableTitle, tableHeading }) 
 
       <section className="revenue-transactions" aria-labelledby={tableTitle}>
         <h2 id={tableTitle} ref={tableHeading} tabIndex={-1}>Transaksi keluar</h2>
+        {/* Tampilkan pesan kosong saat tidak ada transaksi selesai, atau tabel jika ada. #data-kosong */}
         {report.count === 0 ? <Notice>Belum ada transaksi pada rentang ini.</Notice> : <>
           <div className="revenue-register table-scroll" tabIndex={0} role="region" aria-labelledby={tableTitle}>
             <table className="data-table revenue-table" role="table">
@@ -169,15 +173,19 @@ function RevenueReport({ report, breakdown, onPage, tableTitle, tableHeading }) 
 
 export default function OwnerPage() {
   const { api } = useAuth();
+  const maxDate = useTodayWib();
   const [dates, setDates] = useState(() => {
     const today = todayWib();
     return { mulai: today, akhir: today };
   });
+  // Simpan rentang yang diterapkan dan halaman yang sedang dibuka. #state #filter-tanggal
   const [query, setQuery] = useState({ ...dates, page: 1 });
   const [status, setStatus] = useState({ kind: 'loading' });
   const [chartSource, setChartSource] = useState(null);
   const [breakdown, setBreakdown] = useState(null);
   const [fieldError, setFieldError] = useState(null);
+  const [exportStatus, setExportStatus] = useState(null);
+  const exportJob = useRef(null);
   const startInput = useRef(null);
   const endInput = useRef(null);
   const tableHeading = useRef(null);
@@ -185,8 +193,11 @@ export default function OwnerPage() {
   const pendingFocus = useRef(null);
   const tableTitle = useId();
 
+  useEffect(() => () => exportJob.current?.abort(), []);
+
   useEffect(() => {
     const controller = new AbortController();
+    // Muat rekap saat query berubah dan perbarui state sesuai hasilnya. #efek #loading
     loadReport(api, query, controller.signal)
       .then(report => {
         if (!controller.signal.aborted) {
@@ -203,6 +214,7 @@ export default function OwnerPage() {
   }, [api, query]);
 
   useEffect(() => {
+    // Ambil distribusi hanya jika laporan memiliki transaksi. #distribusi
     if (!chartSource?.count) return undefined;
     const controller = new AbortController();
     loadRevenueBreakdown(api, chartSource, controller.signal).then(
@@ -231,19 +243,44 @@ export default function OwnerPage() {
   }
 
   function display(next, moveFocus = false) {
+    exportJob.current?.abort();
+    exportJob.current = null;
+    setExportStatus(null);
     pendingFocus.current = moveFocus ? document.activeElement : null;
+    // Masuk ke tampilan pemuatan sebelum menjalankan query baru. #loading #state
     setStatus({ kind: 'loading' });
     setQuery(next);
   }
 
   function submit(event) {
     event.preventDefault();
+    // Periksa tanggal dan muat halaman pertama hanya jika rentang valid. #filter-tanggal #validasi
     const invalid = validateReportRange(dates);
     setFieldError(invalid);
     if (invalid) return;
     setChartSource(null);
     setBreakdown(null);
     display({ ...dates, page: 1 });
+  }
+
+  async function downloadReport(report) {
+    if (exportJob.current) return;
+    const controller = new AbortController();
+    exportJob.current = controller;
+    setExportStatus({ busy: true });
+    try {
+      const rows = await loadReportTransactions(api, report, controller.signal);
+      const { createReportPdf } = await import('./reportPdf.js');
+      if (controller.signal.aborted) return;
+      createReportPdf(report, rows).save(`laporan-ruang-${report.mulai}-${report.akhir}.pdf`);
+      setExportStatus(null);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setExportStatus({ message: error.code === 'REPORT_CHANGED' ? error.message : 'PDF gagal diunduh. Coba lagi.' });
+      }
+    } finally {
+      if (exportJob.current === controller) exportJob.current = null;
+    }
   }
 
   return (
@@ -254,11 +291,11 @@ export default function OwnerPage() {
       </header>
       <form className="revenue-filter" onSubmit={submit} noValidate>
         <Field label="Tanggal mulai" error={fieldError?.field === 'mulai' ? fieldError.text : undefined}>
-          <input type="date" ref={startInput} required min={firstReportDate} max={lastReportDate}
+          <input type="date" ref={startInput} required min={firstReportDate} max={maxDate}
             value={dates.mulai} onChange={event => updateDate('mulai', event.target.value)} />
         </Field>
         <Field label="Tanggal akhir" error={fieldError?.field === 'akhir' ? fieldError.text : undefined}>
-          <input type="date" ref={endInput} required min={firstReportDate} max={lastReportDate}
+          <input type="date" ref={endInput} required min={firstReportDate} max={maxDate}
             value={dates.akhir} onChange={event => updateDate('akhir', event.target.value)} />
         </Field>
         <Button type="submit" variant="primary"><CalendarDays size={18} aria-hidden="true" /> Tampilkan rekap</Button>
@@ -269,9 +306,18 @@ export default function OwnerPage() {
           <Notice tone="error">{status.message}</Notice>
           <Button ref={retryButton} onClick={() => display({ ...query }, true)}>Coba lagi</Button>
         </div>}
-        {status.kind === 'loaded' && <RevenueReport report={status.report}
-          breakdown={breakdown?.source === chartSource ? breakdown : null} tableTitle={tableTitle}
-          tableHeading={tableHeading} onPage={page => display({ ...query, page }, true)} />}
+        {/* Render ringkasan dan tabel setelah rekap selesai dimuat. #pendapatan */}
+        {status.kind === 'loaded' && <>
+          <div className="revenue-export">
+            <Button onClick={() => downloadReport(status.report)} disabled={exportStatus?.busy}>
+              <Download size={18} aria-hidden="true" /> {exportStatus?.busy ? 'Menyiapkan PDF…' : 'Unduh PDF'}
+            </Button>
+            {exportStatus?.message && <Notice tone="error">{exportStatus.message}</Notice>}
+          </div>
+          <RevenueReport report={status.report}
+            breakdown={breakdown?.source === chartSource ? breakdown : null} tableTitle={tableTitle}
+            tableHeading={tableHeading} onPage={page => display({ ...query, page }, true)} />
+        </>}
       </div>
     </div>
   );

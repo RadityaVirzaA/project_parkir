@@ -42,6 +42,7 @@
 .ticket-paper-note { margin: 0 1rem; padding-block: 0.5rem; border-block-start: 1px solid var(--divider); }
 
 @media print {
+  /* Atur margin halaman dan lebar tiket saat dicetak. #cetak-tiket #cetak-struk */
   @page { margin: 8mm; }
   .ticket-paper {
     width: min(100%, 80mm);

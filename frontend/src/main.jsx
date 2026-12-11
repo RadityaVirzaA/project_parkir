@@ -9,9 +9,11 @@ import './styles.css';
 import App from './App.jsx';
 import { AuthProvider } from './features/auth/AuthContext.jsx';
 
+// Pasang aplikasi React ke elemen #root pada index.html. #titik-masuk
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+      {/* Bagikan sesi ke semua halaman di dalam router. #sesi */}
       <AuthProvider>
         <App />
       </AuthProvider>

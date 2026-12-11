@@ -35,6 +35,7 @@ const columns = {
   ],
   areas: [
     { heading: 'Nama area', className: 'admin-identity-cell', render: row => row.name },
+    { heading: 'Jenis kendaraan', render: row => formatVehicleType(row.vehicle_type) },
     { heading: 'Terisi', className: 'numeric', render: row => row.occupied },
     { heading: 'Kapasitas', className: 'numeric', render: row => row.capacity },
     { heading: 'Tersedia', className: 'numeric', render: row => isActive(row.active) ? areaCapacity(row)?.available ?? '—' : '—' },
@@ -65,6 +66,7 @@ function useAdminList(api, path, attempt) {
 
   useEffect(() => {
     const controller = new AbortController();
+    // Ambil daftar untuk tabel dan pastikan data dari API berupa array. #crud #baca-data
     api(path, { signal: controller.signal }).then(payload => {
       if (!Array.isArray(payload.data)) throw new Error('Daftar tidak dapat dibaca.');
       if (!controller.signal.aborted) setResult({ path, attempt, rows: payload.data });
@@ -74,6 +76,7 @@ function useAdminList(api, path, attempt) {
     return () => controller.abort();
   }, [api, path, attempt]);
 
+  // Pakai hasil yang sesuai dengan alamat dan percobaan pemuatan saat ini.
   return result?.path === path && result.attempt === attempt ? result : null;
 }
 
@@ -128,6 +131,7 @@ function Register({ section, api, user }) {
   const [criteria, setCriteria] = useState({ page: 1, plate: '' });
   const [search, setSearch] = useState('');
   const [searchError, setSearchError] = useState('');
+  // Simpan penghitung pemuatan ulang, dialog aktif, dan pesan pada halaman. #state
   const [attempt, setAttempt] = useState(0);
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -144,11 +148,13 @@ function Register({ section, api, user }) {
   }, [searchError]);
 
   function refresh() {
+    // Ubah penghitung agar efek daftar mengambil data terbaru. #sinkronisasi-tabel
     setAttempt(value => value + 1);
   }
 
   function findPlate(event) {
     event.preventDefault();
+    // Rapikan plat dan tolak pencarian jika formatnya salah.
     const plate = normalizePlate(search);
     if (!plate) {
       setSearchError('Masukkan 3–12 huruf atau angka untuk nomor plat.');
@@ -183,6 +189,7 @@ function Register({ section, api, user }) {
   }
 
   function reloadAfterWrite({ uncertain, row, body }) {
+    // Ketika hasil belum pasti, siapkan filter dan peringatan sebelum memuat ulang. #sinkronisasi-tabel
     if (uncertain) {
       const plate = body?.plate ?? row?.plate;
       if (vehicleSection && plate) {
@@ -205,6 +212,7 @@ function Register({ section, api, user }) {
     } else if (vehicleSection && mode === 'delete' && rows.length === 1 && criteria.page > 1) {
       setCriteria({ page: criteria.page - 1, plate: '' });
     }
+    // Pilih pesan sukses lalu muat ulang daftar dari server. #sinkronisasi-tabel #pesan-sukses
     const action = mode === 'delete' ? 'dihapus' : mode === 'create' ? 'ditambahkan' : 'disimpan';
     const noun = resource.noun[0].toUpperCase() + resource.noun.slice(1);
     setNotice({ tone: 'success', message: `${noun} ${action}.` });
@@ -239,6 +247,7 @@ function Register({ section, api, user }) {
           </div>
         </form>
       )}
+      {/* Render pesan hasil, status pemuatan, atau galat sesuai state daftar. #umpan-balik #loading #error */}
       {notice && <Notice tone={notice.tone}>{notice.message}</Notice>}
       {loading && <Notice className="inline-status"><LoadingIndicator /> Memuat daftar {resource.noun}…</Notice>}
       {data?.error && (

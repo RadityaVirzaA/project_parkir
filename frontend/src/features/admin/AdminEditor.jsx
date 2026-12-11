@@ -58,10 +58,27 @@ function RecordFields({ section, row, values, errors, setValue, activeTypes }) {
       </>
     );
   }
+  const typeField = (
+    <Field label="Jenis kendaraan" error={errors.vehicle_type}
+      hint={section === 'areas' && row ? 'Jenis hanya dapat diubah sebelum area memiliki riwayat parkir.' : undefined}>
+      <select
+        value={values.vehicle_type}
+        onChange={event => setValue('vehicle_type', event.target.value)}
+        disabled={!row && activeTypes.length === 0}
+        required={!row || section === 'vehicles'}
+      >
+        <option disabled value="">Pilih jenis kendaraan</option>
+        {row?.vehicle_type && !activeTypes.includes(row.vehicle_type) &&
+          <option value={row.vehicle_type}>{formatVehicleType(row.vehicle_type)}</option>}
+        {activeTypes.map(type => <option key={type} value={type}>{formatVehicleType(type)}</option>)}
+      </select>
+    </Field>
+  );
   if (section === 'areas') {
     return (
       <>
         {input('name', 'Nama area', { maxLength: 100 })}
+        {typeField}
         {input('capacity', 'Kapasitas', {
           inputMode: 'numeric',
           className: 'numeric',
@@ -74,18 +91,7 @@ function RecordFields({ section, row, values, errors, setValue, activeTypes }) {
   return (
     <>
       {input('plate', 'Nomor plat', { maxLength: 100, className: 'type-code', autoComplete: 'off' })}
-      <Field label="Jenis kendaraan" error={errors.vehicle_type}>
-        <select
-          value={values.vehicle_type}
-          onChange={event => setValue('vehicle_type', event.target.value)}
-          disabled={!row && activeTypes.length === 0}
-          required
-        >
-          <option disabled value="">Pilih jenis kendaraan</option>
-          {row && !activeTypes.includes(row.vehicle_type) && <option value={row.vehicle_type}>{formatVehicleType(row.vehicle_type)}</option>}
-          {activeTypes.map(type => <option key={type} value={type}>{formatVehicleType(type)}</option>)}
-        </select>
-      </Field>
+      {typeField}
     </>
   );
 }
@@ -99,13 +105,14 @@ export function AdminEditor({ api, section, editor, onClose, onReload, onSaved, 
   const submission = useRef(false);
   const attemptedBody = useRef();
   const focusInvalid = useRef(false);
+  // Isi form dari baris lama saat mengubah data dan siapkan state galat.
   const [values, setValues] = useState(() => initialValues(section, row));
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const [rateAttempt, setRateAttempt] = useState(0);
   const [rateResult, setRateResult] = useState(null);
-  const needsRates = section === 'vehicles' && !deleting;
+  const needsRates = (section === 'vehicles' || section === 'areas') && !deleting;
   const currentRates = rateResult?.attempt === rateAttempt ? rateResult : null;
   const activeTypes = currentRates?.types ?? [];
   const vehicleDeletionBlocked = deleting && section === 'vehicles' && problem?.code === 'DATA_IN_USE';
@@ -152,10 +159,12 @@ export function AdminEditor({ api, section, editor, onClose, onReload, onSaved, 
 
   async function submit(event) {
     event.preventDefault();
+    // Tahan kirim ganda dan arahkan hasil yang belum pasti ke pemeriksaan daftar. #crud
     if (submission.current || problem?.uncertain || vehicleDeletionBlocked) return;
     let body;
 
     if (!deleting) {
+      // Periksa isian dan bentuk payload sesuai jenis data Admin. #validasi #payload
       const result = validateAdminChange(section, values, row);
       body = result.body;
       if (needsRates && body.vehicle_type && !activeTypes.includes(body.vehicle_type)) {
@@ -176,12 +185,15 @@ export function AdminEditor({ api, section, editor, onClose, onReload, onSaved, 
     setBusy(true);
     setProblem(null);
     try {
+      // Gunakan POST untuk tambah, PATCH untuk ubah, dan DELETE untuk hapus. #crud #tambah-data #ubah-data #hapus-data
       const method = deleting ? 'DELETE' : row ? 'PATCH' : 'POST';
       const path = row ? adminRecordPath(section, row) : resource.path;
       const response = await api(path, { method, body, signal: AbortSignal.timeout(15000) });
+      // Periksa bentuk hasil API sebelum mengabarkan sukses ke tabel. #respons
       requireAdminResult(section, method, response, row);
       onSaved({ mode, row, body });
     } catch (error) {
+      // Bedakan hasil simpan yang belum diketahui dari galat yang sudah dijawab API. #error
       if (adminWriteUncertain(error)) {
         setProblem({ uncertain: true, message: 'Hasil perubahan belum diketahui. Periksa daftar dan log aktivitas sebelum mencoba lagi.' });
       } else {
@@ -194,7 +206,7 @@ export function AdminEditor({ api, section, editor, onClose, onReload, onSaved, 
     }
   }
 
-  const vehicleCreateBlocked = needsRates && !row && activeTypes.length === 0;
+  const createBlocked = needsRates && !row && activeTypes.length === 0;
   const canChangeStatus = problem?.code === 'DATA_IN_USE' && section !== 'vehicles' && isActive(row?.active);
 
   return (
@@ -224,15 +236,16 @@ export function AdminEditor({ api, section, editor, onClose, onReload, onSaved, 
             {needsRates && !currentRates && <Notice>Memuat jenis kendaraan…</Notice>}
             {needsRates && currentRates?.failed && (
               <div className="form-stack">
-                <Notice tone="warning">{row ? 'Jenis kendaraan gagal dimuat. Nomor plat masih dapat dikoreksi.' : 'Jenis kendaraan gagal dimuat.'}</Notice>
+                <Notice tone="warning">Jenis kendaraan gagal dimuat.</Notice>
                 <Button onClick={() => setRateAttempt(attempt => attempt + 1)} disabled={busy || problem?.uncertain}>
                   Muat ulang jenis
                 </Button>
               </div>
             )}
-            {needsRates && vehicleCreateBlocked && currentRates && !currentRates.failed && <Notice>Belum ada jenis kendaraan dengan tarif aktif.</Notice>}
+            {createBlocked && currentRates && !currentRates.failed && <Notice>Belum ada jenis kendaraan dengan tarif aktif.</Notice>}
           </>
         )}
+        {/* Pilih peringatan atau pesan galat sesuai hasil permintaan. #pesan-gagal #umpan-balik */}
         {problem && <Notice tone={problem.uncertain ? 'warning' : 'error'}>{problem.message}</Notice>}
         <div className="row-actions admin-dialog-actions">
           {problem?.uncertain ? (
@@ -243,7 +256,7 @@ export function AdminEditor({ api, section, editor, onClose, onReload, onSaved, 
               {canChangeStatus && <Button onClick={onChangeStatus}>Ubah status</Button>}
               {(problem?.code === 'NOT_FOUND' || problem?.code === 'CAPACITY_TOO_SMALL') &&
                 <Button onClick={() => onReload({ row })}>Muat ulang daftar</Button>}
-              <Button type="submit" variant={deleting ? 'danger' : 'primary'} disabled={busy || vehicleCreateBlocked || vehicleDeletionBlocked}>
+              <Button type="submit" variant={deleting ? 'danger' : 'primary'} disabled={busy || createBlocked || vehicleDeletionBlocked}>
                 {busy ? 'Memproses…' : deleting ? 'Hapus permanen' : row ? 'Simpan perubahan' : 'Simpan'}
               </Button>
             </>
